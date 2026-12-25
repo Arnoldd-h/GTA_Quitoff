@@ -1,0 +1,13 @@
+# Dependencias: se instalan con "npm install"
+node_modules/
+
+# Cachés y copias que se crean solas
+__pycache__/
+*.py[cod]
+*.nbc
+*.nbi
+*.blend1
+blender/.turno*
+
+# Ajustes personales de cada equipo
+.claude/settings.local.json

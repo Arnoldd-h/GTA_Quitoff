@@ -1,0 +1,111 @@
+// Acabado de lo que se mueve o se instancia: autos y mobiliario.
+// Reflejo barato del entorno (cielo con nubes, silueta de casas y calle), polvo en la parte baja y desgaste.
+import * as THREE from 'three';
+import { U, LUZ } from './ciudad.js';
+
+export const ENTORNO = `uniform sampler2D ruido; uniform vec3 horizonte, cenit, soldir, colorSol; uniform float mojado;
+vec3 entorno(vec3 r, vec3 p){
+  vec3 hd=mix(horizonte,vec3(dot(horizonte,vec3(.33))),.4), cd=mix(cenit,vec3(dot(cenit,vec3(.33))),.4)*.8;
+  vec4 s=textureLod(ruido,normalize(r.xz+vec2(1e-4))*.17+p.xz/230.,0.); float nb=textureLod(ruido,r.xz/(abs(r.y)+.35)*.13+.4,1.).x;
+  float alto=.05+.36*smoothstep(.40,.62,s.x); vec3 cielo=mix(hd,cd,smoothstep(.02,.65,r.y)); cielo=mix(cielo,hd*1.12,.55*smoothstep(.52,.70,nb)*smoothstep(.1,.4,r.y));
+  vec3 casas=hd*mix(vec3(.17,.17,.18),vec3(.52,.47,.41),smoothstep(.38,.62,s.y))*(.7+1.1*max(r.y,0.)), calle=hd*.15;
+  return mix(calle,mix(casas,cielo,smoothstep(alto-.035,alto+.035,r.y)),smoothstep(-.12,.0,r.y)); }`;
+
+/** Material de una pieza de vehiculo. rueda: la pieza gira, asi que su altura propia no dice donde esta el suelo. */
+const TIPO = {        // f0 reflejo de frente, fg reflejo rasante, suc polvo
+  vidrio: { f0: .10, fg: .85, e: 3.2, suc: .10 }, pintura: { f0: .085, fg: .70, e: 3.2, suc: .40 }, metal: { f0: .34, fg: .5, e: 3, suc: .25 },
+  plastico: { f0: .02, fg: .22, e: 4, suc: .5 }, faro: { f0: .10, fg: .6, e: 3, suc: .1 }, cola: { f0: .06, fg: .5, e: 3, suc: .15 }, mate: { f0: 0, fg: 0, e: 1, suc: .45 },
+};
+export function acabadoAuto(r, N, { rueda = false } = {}) {
+  const k = N === 'vidrio' ? 'vidrio' : /^(pintura|franja|lod)/.test(N) ? 'pintura' : N === 'metal' ? 'metal' : N === 'plastico' || N === 'rotulos' || N === 'luz_ambar' ? 'plastico' : N === 'luz_delantera' ? 'faro' : N === 'luz_trasera' ? 'cola' : 'mate', t = TIPO[k], f = (v) => v.toFixed(3);
+  r.onBeforeCompile = (h) => {
+    for (const q of ['horizonte', 'cenit', 'soldir', 'colorSol', 'noche', 'luzM', 'luzO', 'ruido', 'mojado']) h.uniforms[q] = U[q];
+    h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPw, vLo;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q=vec4(transformed,1.); vLo=transformed;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvPw=(modelMatrix*q).xyz; }');
+    h.fragmentShader = h.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPw, vLo; uniform float noche; ${LUZ}\n${ENTORNO}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      vec4 rs=texture(ruido,vec2(vLo.z+vLo.x*.7,vLo.y*1.3)*.21+.13); vec4 rf=texture(ruido,vec2(vLo.z-vLo.x,vLo.y)*1.7);
+      float suc=${rueda ? '(.35+.65*rs.x)' : 'smoothstep(.78,.16,vLo.y+(rs.x-.5)*.8)*(.5+.5*rf.y)'}*${f(t.suc)}*(1.-.7*mojado);
+      ${k === 'faro' ? 'float qf=abs(fract(vLo.x*10.)-.5)*2.; diffuseColor.rgb*=mix(vec3(.20,.21,.23),vec3(1.),smoothstep(.2,.8,qf)*.75+.25*smoothstep(.45,.55,fract(vLo.y*26.)));' : k === 'cola' ? 'vec2 qc=abs(fract(vLo.xy*vec2(24.,30.))-.5)*2.; diffuseColor.rgb*=.55+.55*smoothstep(1.35,.5,qc.x+qc.y)+.25*step(.5,fract(vLo.y*7.5));' : ''}
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.215,.17),suc);`)
+      .replace('#include <opaque_fragment>', `{ vec3 vd=normalize(vPw-cameraPosition), n=normalize((vec4(normal,0.)*viewMatrix).xyz); vec3 la=noche>.01?farolas(vPw,n)*noche:vec3(0.); outgoingLight+=diffuseColor.rgb*la*1.3;
+      ${rueda ? '' : 'outgoingLight*=mix(.42,1.,smoothstep(.10,.60,vLo.y+max(n.y,0.)*.5));'}
+      ${t.f0 ? `float nv=max(dot(-vd,n),0.); ${k === 'pintura' ? 'outgoingLight*=mix(.66,1.12,smoothstep(.05,.8,nv));' : ''} vec3 r=reflect(vd,n); float F=(${f(t.f0)}+${f(t.fg)}*pow(1.-nv,${f(t.e)}))*(1.-suc*1.2); vec3 en=entorno(r,vPw)+la*.3; ${k === 'metal' ? 'en*=mix(vec3(1.),diffuseColor.rgb*1.2,.6);' : ''} float so=max(dot(r,soldir),0.); outgoingLight=mix(outgoingLight,en,min(F,.9))+colorSol*(pow(so,420.)*2.2+pow(so,36.)*.10)*(1.-suc)${k === 'plastico' ? '*.25' : ''};` : ''} }\n#include <opaque_fragment>`);
+  };
+  r.customProgramCacheKey = () => `auto2${k}${rueda ? 'r' : ''}`; return r;
+}
+
+/** Sombra de contacto: oscurece la calle justo debajo de cada auto, tambien donde ya no llega el mapa de sombras. */
+export function sombraContacto(max) {
+  const W = 64, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), im = x.createImageData(W, H), sm = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const u = Math.abs((i + .5) / W * 2 - 1), v = Math.abs((j + .5) / H * 2 - 1), d = Math.hypot(Math.max(0, u - .55) / .45, Math.max(0, v - .72) / .28); im.data.set([0, 0, 0, 255 * (1 - sm(0, 1, d)) * (.80 + .20 * sm(.35, .7, u))], (j * W + i) * 4); }
+  x.putImageData(im, 0, 0); const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); g.setAttribute('ejes', new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4));   // x, z de las ruedas de delante y de las de atras
+  const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0x000000, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -12, opacity: .72 }), max);
+  m.material.onBeforeCompile = (h) => {   // mas oscuro justo donde apoya cada neumatico
+    h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 ejes; varying vec4 vEj; varying vec2 vPl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEj=ejes; vPl=position.xz*vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));');
+    h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vEj; varying vec2 vPl;').replace('#include <map_fragment>', '#include <map_fragment>\n{ vec2 p=vec2(abs(vPl.x),vPl.y), a=(p-vEj.xy)/vec2(.25,.32), b=(p-vEj.zw)/vec2(.25,.32); diffuseColor.a=max(diffuseColor.a,.95*max(exp(-dot(a,a)),exp(-dot(b,b)))); }');
+  }; m.material.customProgramCacheKey = () => 'contacto'; m.count = 0; m.frustumCulled = false; m.renderOrder = 2; return m;
+}
+
+/** Desgaste del mobiliario urbano: suciedad que sube del suelo, chorreado, roce en las aristas altas y algo de brillo. */
+export function desgaste(m, clave) {
+  const antes = m.onBeforeCompile, previo = m.customProgramCacheKey ? m.customProgramCacheKey() : '', vid = m.name === 'vidrio';
+  m.onBeforeCompile = (h, R) => {
+    antes && antes.call(m, h, R); for (const q of ['horizonte', 'cenit', 'soldir', 'colorSol', 'ruido', 'mojado']) h.uniforms[q] = U[q];
+    h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPm, vLm;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q=vec4(transformed,1.); vLm=transformed;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvPm=(modelMatrix*q).xyz; }');
+    h.fragmentShader = h.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPm, vLm; ${ENTORNO}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      bool pla=abs((vec4(vNormal,0.)*viewMatrix).y)>.7; vec2 um=pla?vPm.xz:vec2(vPm.x+vPm.z,vPm.y); vec4 g1=texture(ruido,um*vec2(.33,.21)), g2=texture(ruido,um*(pla?vec2(.9):vec2(2.3,.35))+.31), g3=texture(ruido,um*3.1);
+      float sum=smoothstep(.75,.0,vLm.y-(g1.x-.5)*.9)*.5+.30*smoothstep(.50,.72,g2.y)*smoothstep(.35,.6,g1.z)+.16*smoothstep(.45,.7,g3.x);
+      diffuseColor.rgb=mix(diffuseColor.rgb*(.90+.22*g3.y),vec3(.15,.13,.105),clamp(sum,0.,.7)${vid ? '*.35' : ''});`)
+      .replace('#include <opaque_fragment>', `{ vec3 vd=normalize(vPm-cameraPosition), n=normalize((vec4(normal,0.)*viewMatrix).xyz); float nv=max(dot(-vd,n),0.), F=(${vid ? '.16+.75' : '.03+.30'}*pow(1.-nv,${vid ? '3.' : '4.'}))*(1.-clamp(sum*1.4,0.,.9)); vec3 r=reflect(vd,n); ${vid ? 'diffuseColor.a=clamp(.20+F*1.1+sum*.5,0.,.95);' : ''} outgoingLight=mix(outgoingLight,entorno(r,vPm),F)+colorSol*pow(max(dot(r,soldir),0.),60.)*${vid ? '.8' : '.14'}; }\n#include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => `des${clave}${vid ? 'v' : ''}${previo}`; return m;
+}
+
+/** Patina de los edificios emblematicos: chorreado bajo cornisas, zocalo sucio, manchas grandes y tablas claveteadas en las puertas.
+ *  y: cota del suelo, alto: altura del edificio, relieve: fragmento GLSL para el mapa de normales comprimido. */
+const FUERZA = { muro: 1, sillar: .75, hormigon: 1, teja: .5, pizarra: .5, liso: .45, metal: .3, lod1: .5, cesped: 0 };
+export function patina(m, { y, alto, relieve = '' }) {
+  const f = (FUERZA[m.name] ?? .5).toFixed(2), base = { value: new THREE.Vector2(y, alto) };
+  m.onBeforeCompile = (h) => {
+    h.uniforms.noche = U.noche; h.uniforms.ruido = U.ruido; h.uniforms.base = base; if (relieve) h.fragmentShader = h.fragmentShader.replace('#include <normal_fragment_maps>', relieve);
+    h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPm, vNm;').replace('#include <project_vertex>', '#include <project_vertex>\nvPm=(modelMatrix*vec4(transformed,1.)).xyz; vNm=(modelMatrix*vec4(normal,0.)).xyz;');
+    h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D ruido; uniform float noche; uniform vec2 base; varying vec3 vPm, vNm;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 nm=normalize(vNm); bool pla=abs(nm.y)>.7; vec2 um=pla?vPm.xz:vec2(dot(vPm.xz,normalize(vec2(nm.z,-nm.x)+vec2(1e-5,0.))),vPm.y); float ap=vPm.y-base.x; bool mad=false;
+      vec4 g1=texture(ruido,um/19.), g2=texture(ruido,um*vec2(.42,.04)+.3), g3=texture(ruido,um*.83);
+      #if defined(USE_COLOR)||defined(USE_COLOR_ALPHA)
+      ${m.name === 'muro' ? `mad=vColor.r<.16&&vColor.r>.012&&vColor.r>vColor.g*1.55&&vColor.g>vColor.b*1.25&&!pla;
+      if(mad){ float tb=um.x/.21, id=floor(tb), ju=abs(fract(tb)-.5)*2., oc=clamp(vColor.r/.085,.22,1.25), lod=clamp(length(vPm-cameraPosition)/45.,0.,1.); vec4 v=texture(ruido,vec2(um.x*2.7+id*.37,um.y*.19)), v2=texture(ruido,vec2(um.x*9.,um.y*.42+id*.21));
+        vec3 c=mix(vec3(.050,.021,.010),vec3(.165,.077,.034),smoothstep(.3,.7,v.x*.55+v2.y*.45))*(.85+.3*fract(id*.618)); c*=mix(mix(.30,1.,smoothstep(1.,.88,ju)),.9,lod); float tr=abs(fract(um.y/.92)-.5)*2.; c*=mix(mix(.42,1.,smoothstep(1.,.955,tr)),.95,lod);
+        vec2 q=(fract(vec2(tb*.5+.25,um.y/.46+.25))-.5)*vec2(.42,.46); float cl=smoothstep(.036,.026,length(q)); c=mix(c,vec3(.17,.125,.065)*(1.+q.y*22.),cl*(1.-lod)); diffuseColor.rgb=c*oc; }` : ''}
+      #endif
+      if(!mad){ float ch=pla?0.:smoothstep(.50,.72,g2.y)*smoothstep(.38,.60,g1.x), zo=smoothstep(2.4,0.,ap+(g3.x-.5)*2.2); diffuseColor.rgb*=mix(1.,(.86+.28*g1.y)*(.92+.16*g3.y),${f}); diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.52,.46),clamp(.50*ch+.62*zo+.22*smoothstep(.52,.72,g3.z)*smoothstep(.45,.6,g1.z),0.,.85)*${f}); } }`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float va=clamp((vPm.y-base.x)/base.y,0.,1.); totalEmissiveRadiance+=diffuseColor.rgb*mix(vec3(1.,.66,.3),vec3(1.,.86,.62),va)*noche*(1.05-.55*va)*(1.-.75*max(normalize(vNm).y,0.)); }');
+  };
+  m.customProgramCacheKey = () => `patina${m.name}${relieve ? 1 : 0}`; return m;
+}
+
+/** Vidrio de los hitos: oscuro de frente, refleja cielo y casas al sesgo y se enciende un poco de noche. */
+export function vidrioHito(m) {
+  m.onBeforeCompile = (h) => {
+    for (const q of ['horizonte', 'cenit', 'soldir', 'colorSol', 'ruido', 'mojado', 'noche']) h.uniforms[q] = U[q];
+    h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPm;').replace('#include <project_vertex>', '#include <project_vertex>\nvPm=(modelMatrix*vec4(transformed,1.)).xyz;');
+    h.fragmentShader = h.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPm; uniform float noche; ${ENTORNO}`)
+      .replace('#include <opaque_fragment>', `{ vec3 vd=normalize(vPm-cameraPosition), n=normalize((vec4(normal,0.)*viewMatrix).xyz); float nv=abs(dot(vd,n)); vec3 r=reflect(vd,dot(vd,n)>0.?-n:n); r.y+=(texture(ruido,vPm.xz*.11+vPm.y*.07).x-.5)*.10; float F=.22+.70*pow(1.-nv,3.); outgoingLight=mix(outgoingLight*.55,entorno(normalize(r),vPm),F)+colorSol*pow(max(dot(r,soldir),0.),200.)*1.4+vec3(1.,.72,.40)*noche*.22; diffuseColor.a=max(diffuseColor.a,F); }\n#include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'vidriohito'; return m;
+}
+
+/** Agua de las piletas: hilos que caen y espejo del plato. */
+export function aguaPileta(m) {
+  m.transparent = true; m.depthWrite = false; m.alphaTest = 0; m.color.set(0xffffff); m.vertexColors = false;
+  m.onBeforeCompile = (h) => {
+    for (const q of ['horizonte', 'cenit', 'soldir', 'colorSol', 'ruido', 'mojado', 'tiempo']) h.uniforms[q] = U[q];
+    h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPm, vLm, vNm;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q=vec4(transformed,1.); vLm=transformed; vNm=normal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvPm=(modelMatrix*q).xyz; }');
+    h.fragmentShader = h.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPm, vLm, vNm; uniform float tiempo; ${ENTORNO}`)
+      .replace('#include <opaque_fragment>', `{ vec3 vd=normalize(vPm-cameraPosition); if(abs(normalize(vNm).y)>.8){ vec2 o=texture(ruido,vPm.xz*.9+tiempo*.11).xy-texture(ruido,vPm.zx*1.3-tiempo*.09).yx; vec3 n=normalize(vec3(o.x*.5,1.,o.y*.5)), r=reflect(vd,n); float F=.12+.8*pow(1.-max(dot(-vd,n),0.),3.); outgoingLight=mix(outgoingLight*vec3(.13,.20,.20),entorno(r,vPm),F)+colorSol*pow(max(dot(r,soldir),0.),90.)*.8; diffuseColor.a=.62+.35*F; }
+      else { float e=texture(ruido,vec2(atan(vLm.x,vLm.z)*2.3,vLm.y*.42+tiempo*.75)).x, d=texture(ruido,vec2(atan(vLm.x,vLm.z)*7.1,vLm.y*1.3+tiempo*2.1)).y; outgoingLight*=.95+.35*d; diffuseColor.a=.10+.62*smoothstep(.40,.72,e*.6+d*.4); } }\n#include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'aguapileta'; return m;
+}

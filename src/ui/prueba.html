@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Prueba de la interfaz</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body[data-fondo=dia] { background: linear-gradient(#9fc4e6 0, #f4f8fb 55%, #b9b3a6 56%, #8d8a84); }
+  body[data-fondo=noche] { background: linear-gradient(#04060f 0, #161b2e 55%, #1b1b1f 56%, #0c0c0e); }
+  #capa { position: fixed; inset: 0; }
+  #mandos { position: fixed; left: 50%; top: 0; z-index: 9; transform: translateX(-50%); font: 12px sans-serif; background: #fff; border: 1px solid #333; padding: 2px 6px; max-width: 760px; }
+  #mandos button { margin: 1px; font-size: 11px; }
+  body.limpio #mandos { display: none; }
+</style></head>
+<body data-fondo="dia"><div id="capa"></div>
+<details id="mandos"><summary>Pruebas</summary><div id="botones"></div><pre id="salida"></pre></details>
+<script type="module" src="./prueba.js"></script></body></html>
