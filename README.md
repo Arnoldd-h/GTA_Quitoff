@@ -1,8 +1,26 @@
+<p>
+  <a href="https://arnoldd-h.github.io/GTA_Quitoff/">
+    <picture>
+      <source media="(max-width: 600px)" srcset="docs/readme/portada-telefono.webp">
+      <img src="docs/readme/portada.webp" width="824" alt="Quito, a escala real, en tu navegador. Una vista de la Basílica en siete franjas: el relieve, las calles, las casas, los monumentos, las fachadas, la vida y la noche.">
+    </picture>
+  </a>
+</p>
+
 # GTA_Quitoff
 
-Quito para recorrer en auto o a pie, en el navegador y a escala real: del Panecillo a La Carolina, con unos 630 km de calles y 77.000 edificios. Es un mundo abierto para explorar; todavía no tiene misiones.
+Quito a escala real en el navegador, para recorrerlo en auto o a pie: del Panecillo a La Carolina, con unos 630 km de calles y 77.000 edificios. Es un mundo abierto para explorar; todavía no tiene misiones.
 
-![Una calle del centro de Quito junto a la parada Santo Domingo del trolebús](docs/paradas/santo_domingo_dia.jpg)
+La geometría sale de datos abiertos procesados con Python, los modelos y las fachadas se generan con scripts de Blender, y el juego está escrito en JavaScript con Three.js y GLSL. No usa motor de videojuego: la física, el tráfico, el sonido y la interfaz están programados en este repositorio.
+
+<a href="https://arnoldd-h.github.io/GTA_Quitoff/"><img src="docs/readme/boton-como-se-hizo.png" height="46" alt="Ver cómo se hizo"></a>&nbsp; <a href="#jugar"><img src="docs/readme/boton-jugar.png" height="46" alt="Jugar"></a>&nbsp; <a href="LEEME.md"><img src="docs/readme/boton-guia.png" height="46" alt="Guía completa"></a>
+
+<p>
+  <picture>
+    <source media="(max-width: 600px), (prefers-reduced-motion: reduce)" srcset="docs/readme/jugando-quieto.webp">
+    <img src="docs/readme/jugando.webp" width="824" alt="El juego en marcha: un auto rojo baja por la calle García Moreno detrás de un taxi y entra en la Plaza Grande, con el Palacio de Carondelet a la derecha y la Catedral al fondo.">
+  </picture>
+</p>
 
 ## Jugar
 
@@ -17,13 +35,248 @@ Quito para recorrer en auto o a pie, en el navegador y a escala real: del Paneci
 
 El juego ya viene compilado: no hace falta instalar nada más ni tener internet mientras juegas.
 
-## Cómo se hizo
+## Tecnologías
 
-**[Ver la página](https://arnoldd-h.github.io/GTA_Quitoff/)**: 25 fotos reales de Quito junto a la misma vista en el juego, y la ciudad armada capa por capa. En tu copia del proyecto es [docs/index.html](docs/index.html).
+Al ejecutarse, el juego depende de una sola librería, Three.js. Vite solo hace falta para desarrollar y compilar.
+
+| Tecnología | Qué hace aquí |
+|---|---|
+| **JavaScript** ES2022 | Todo el juego: 3.500 líneas en módulos ES, sin framework ([`src/`](src)) |
+| **Three.js** 0.188 | Escena, cámara, sombras, instancias y modelos GLB sobre WebGL 2 ([`src/mundo/`](src/mundo)) |
+| **GLSL** ES 3.00 | Fachadas, asfalto, charcos, ventanas encendidas, cielo, lluvia y reflejos ([`ciudad.js`](src/mundo/ciudad.js), [`cielo.js`](src/mundo/cielo.js), [`acabado.js`](src/mundo/acabado.js)) |
+| **Web Audio** | Motor, neumáticos, lluvia y cuatro emisoras de radio, todo sintetizado ([`src/audio/`](src/audio)) |
+| **Canvas 2D**, HTML y CSS | Tablero, plano, mapa y menús ([`src/ui/`](src/ui)) |
+| **Node.js** | Servidor local sin dependencias ([`jugar.mjs`](jugar.mjs)) y pruebas de física y calles ([`pruebas/`](pruebas)) |
+| **Vite** 8 | Servidor de desarrollo y compilación de `dist/` ([`vite.config.js`](vite.config.js)) |
+| **Python** 3.13 | 29 scripts que convierten los datos en teselas binarias ([`pipeline/`](pipeline)) |
+| **NumPy** y **SciPy** | Relieve, vértices, normales e índices ([`1_terreno.py`](pipeline/1_terreno.py), [`7_edificios.py`](pipeline/7_edificios.py)) |
+| **Shapely** 2.1 | Bordes de calzada, veredas, cruces, puentes y recortes ([`4_prep.py`](pipeline/4_prep.py), [`6_suelo.py`](pipeline/6_suelo.py)) |
+| **Numba** 0.61 | Compresor propio de texturas BC7 y BC5 ([`bc.py`](pipeline/bc.py)) |
+| **Blender** 5.0 | 36 scripts para lugares, vehículos, peatones, mobiliario y fachadas; las fachadas se renderizan con Cycles ([`blender/scripts/`](blender/scripts)) |
+| **OpenCV** y **Pillow** | Revoque, grietas, humedad y grafitis de las fachadas ([`fachadas_post.py`](blender/scripts/fachadas_post.py)) |
+
+## Cómo funciona
+
+Python convierte los datos abiertos en geometría, Blender genera los modelos y las texturas, y el navegador carga solo lo que está cerca del jugador.
+
+<p>
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/readme/plano-telefono.webp">
+    <img src="docs/readme/plano.webp" width="824" alt="Plano de líneas, como el de un transporte público. Línea Python: datos, relieve, calles, edificios y grafo. Línea Blender: monumentos, autos y gente, fachadas y compresión. Las dos llegan a public/assets, de donde sale la línea JavaScript: carga, dibujo, física, tráfico y sonido.">
+  </picture>
+</p>
+
+### Datos y geometría
+
+Las calles vienen de OpenStreetMap, los edificios de OpenStreetMap y de Microsoft, y el relieve de imágenes de elevación en formato Terrarium. Todo pasa a metros con una proyección local: `x` hacia el este, `z` hacia el sur y la altura contada desde los 2.800 m.
+
+- **Relieve:** una malla de 8 m, suavizada con SciPy.
+- **Calles:** Shapely convierte los ejes en calzadas, veredas y cruces que no se solapan, y los corta en celdas de 8 m para que sigan el relieve.
+- **Edificios:** 51.723 contornos de Microsoft y 25.248 de OpenStreetMap. Cada muro se reparte en módulos y pisos, con su planta baja y su tejado.
+- **Tráfico:** un grafo de 8.019 tramos y 5.881 nodos con carriles, sentidos, velocidades y semáforos.
+
+El resultado son 750 teselas de 256 m, con hasta cuatro archivos cada una:
+
+| Archivo | Contenido | Toda la ciudad |
+|---|---|---|
+| `s_x_z.bin` | Suelo y marcas viales, y un byte por m² con el tipo de superficie | 46 MB |
+| `e_x_z.bin` | Edificios: muros, tejados y contornos para los choques | 57 MB |
+| `m_x_z.bin` | Marco de calle: dónde quedan el eje, el bordillo y la pared en cada punto | 27 MB |
+| `o_x_z.bin` | Objetos de la calle y cables | 4,5 MB |
+
+El formato es propio: el largo de la cabecera, un JSON con el índice y los arreglos alineados a 4 bytes, todo en gzip. El navegador lo abre con `DecompressionStream` y crea vistas sobre el mismo `ArrayBuffer`, sin copiar los datos:
+
+```js
+// src/mundo/datos.js
+const n = new DataView(b).getUint32(0, true),
+  c = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))),
+  s = { extra: c.extra || {} };
+// cada entrada: [tipo, componentes, desplazamiento, cuenta]
+for (const k in c) if (k !== 'extra') {
+  const [t, , o, l] = c[k];
+  s[k] = new TIPOS[t](b, 4 + n + o, l);
+}
+```
+
+Un vértice de edificio ocupa 20 bytes: posición en centímetros, capa de textura, normal, semilla, coordenadas de textura y tinte.
+
+### Modelos y texturas
+
+Los 88 modelos GLB (18 lugares, 11 vehículos, 8 peatones y 51 objetos de la calle) se arman por piezas con `bpy`. Los lugares y los vehículos llevan dos niveles de detalle.
+
+Cada fachada se modela en 3D y un render de Cycles saca a la vez sus tres mapas, alineados al píxel. Después, NumPy y OpenCV la envejecen.
+
+<p>
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/readme/fachada-telefono.webp">
+    <img src="docs/readme/fachada.webp" width="824" alt="Los tres mapas de una fachada con cuatro balcones: el color; las normales, en tonos lila; y la máscara, con el muro en magenta, los vidrios en verde y la piedra, la madera y el hierro en azul.">
+  </picture>
+</p>
+
+En la máscara, el canal rojo marca lo que se puede teñir, para que cada casa tenga su color, y el verde marca el vidrio, que se enciende de noche. El juego lleva los dos en el canal alfa del color. El azul es la rugosidad y solo se usa en Blender.
+
+Las 26 capas de fachada y las 14 de suelo pasan por un compresor propio de BC7 y BC5. Ocupan un byte por píxel, cuatro veces menos que sin comprimir, y la gráfica las lee tal cual. Si no admite esos formatos, el juego carga las versiones en JPG y PNG.
+
+### Carga por teselas
+
+<p>
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/readme/teselas-telefono.webp">
+    <img src="docs/readme/teselas.webp" width="824" alt="Mapa de teselas alrededor del auto, con anillos de distancia: a 130 m, sombras de edificios; a 170, cables; a 270, marco de calle; a 380, marcas viales; a 700 se carga la tesela y a 840 se descarga.">
+  </picture>
+</p>
+
+Con la distancia de dibujado por defecto, 700 m, hay unas 40 teselas montadas a la vez. Cada 160 ms el juego busca las que faltan, las ordena según dónde estará el auto dentro de 3 segundos y descarga hasta cuatro a la vez. Monta una por cuadro para no dar tirones.
+
+Más lejos, cada edificio es una caja. El shader de vértices esconde las cajas de las teselas ya cargadas, sin tocar la geometría:
+
+```glsl
+// src/mundo/ciudad.js
+int tt = int(tes + .5);
+if (texelFetch(cargadas, ivec2(tt % 25, tt / 25), 0).r > .5) gl_Position = vec4(2., 2., 2., 1.);
+```
+
+### Dibujo y shaders
+
+La avenida 6 de Diciembre desde el mismo punto, por dentro y terminada:
+
+<p>
+  <img src="docs/readme/vista-malla.webp" width="410" alt="La malla de triángulos: el suelo en azul claro, los edificios en azul, las plantas en verde y los vehículos en rojo.">
+  <img src="docs/readme/vista-capas.webp" width="410" alt="Las capas de textura: cada fachada en un color plano, con la cuadrícula de módulos y pisos.">
+  <img src="docs/readme/vista-marco.webp" width="410" alt="El marco de calle: ejes de calzada en rojo, líneas cada cinco metros, bordillos en azul oscuro y cruces en amarillo.">
+  <img src="docs/readme/vista-final.webp" width="410" alt="La imagen final: la avenida con tráfico, palmeras, asfalto gastado y edificios.">
+</p>
+
+- **Malla:** los edificios suman casi 4 millones de triángulos en toda la ciudad. Los de cada tesela son una sola malla.
+- **Capas de textura:** cada vértice lleva el número de su capa y el shader la lee de un `sampler2DArray`, sin cambiar de material.
+- **Marco de calle:** cada píxel de la calzada sabe a qué distancia quedan el eje, el bordillo y la pared. De ahí salen las rodadas, las grietas, los parches, el aceite y los charcos. Los datos van en tres texturas: `RG16UI` con los tramos de cada metro, `RGBA32F` con su geometría y `RG8` con las distancias.
+- **Imagen final:** `MeshLambertMaterial` ampliado con `onBeforeCompile`, sombras alrededor del jugador, niebla y tono ACES. El mobiliario, los árboles, los peatones y los autos lejanos se dibujan con `InstancedMesh`; la caminata y el viento se animan en el shader de vértices.
+
+<p>
+  <img src="docs/paradas/la_colon_noche.jpg" width="410" alt="La parada La Colón del trolebús de noche, con ventanas encendidas en los edificios y luz de farolas en la calzada.">
+  <img src="docs/paradas/plaza_chica_noche.jpg" width="410" alt="La parada Plaza Chica de noche, en el Centro Histórico, bajo un cielo con estrellas.">
+</p>
+
+Las farolas no son luces de Three.js. Su luz se acumula en una textura de 256 × 256 que cubre 384 m alrededor del jugador, y cada píxel la consulta una sola vez. Qué ventanas se encienden lo decide un hash de la ventana y la semilla del edificio.
+
+Si los cuadros tardan más de 37 ms de media, la resolución baja por pasos hasta el 60 %; cuando sobra tiempo, vuelve a subir.
+
+### Física
+
+El auto avanza en pasos fijos de 1/60 s, aunque el dibujo vaya más lento:
+
+```js
+// src/main.js
+acu += dt; let n = 0;
+while (acu >= PASO && n++ < 6) { mundo(PASO, e); acu -= PASO; }
+if (n >= 6) acu = 0;
+```
+
+En cada paso, el vehículo lee la altura y la superficie bajo sus cuatro ruedas, calcula el ángulo de deriva de cada eje y le aplica una curva de neumático que se satura; por eso derrapa. El freno de mano deja el agarre trasero en el 42 % y la lluvia quita un 24 %. Los choques comparan una fila de círculos a lo largo del vehículo con los contornos de los edificios, indexados en celdas de 16 m.
+
+### Tráfico y rutas
+
+<p>
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/readme/ruta-telefono.webp">
+    <img src="docs/readme/ruta.webp" width="824" alt="La ruta de la Plaza Grande a La Carolina, en amarillo, sobre el mapa de calles. Las calles que A* llegó a mirar van del blanco al azul según el orden en que las exploró.">
+  </picture>
+</p>
+
+El navegador busca la ruta con A* sobre el grafo de calles. El costo de cada tramo es lo que se tarda en recorrerlo, más 1,5 s por cruce. La ruta de la imagen mide 6,3 km: A* abre 2.554 de los 5.881 nodos y tarda unos 3 ms en un portátil.
+
+Los autos siguen un modelo de conductor de tipo IDM: aceleran hacia la velocidad de la vía y frenan según la distancia con lo que tienen delante y lo rápido que se acercan.
+
+```js
+// src/juego/trafico.js, resumido
+let a = 2.4 * (1 - Math.pow(v.v / Math.max(1, lim), 4));
+const st = 1.6 + v.v * 1.05 + v.v * (v.v - Math.max(0, vo)) / 6.5;
+a -= 2.6 * Math.pow(Math.max(0, st) / Math.max(.4, hueco), 2);
+```
+
+Los semáforos no guardan estado. Su color es una función del reloj que se calcula igual en JavaScript, para que los autos frenen, y en GLSL, para encender la luz.
+
+### Sonido
+
+No hay archivos de audio. Todo se sintetiza con Web Audio:
+
+- **Motor:** una `PeriodicWave` con los órdenes 0,5 a 6 de un cuatro cilindros, en dos osciladores algo desafinados y con saturación.
+- **Ambiente:** ruido blanco y rosa filtrado para los neumáticos, el viento y la lluvia.
+- **Radio:** cuatro emisoras que componen mientras suenan. Cada tema sale de una semilla que elige tono, acordes, ritmo y melodía; las guitarras son cuerdas Karplus-Strong.
+
+### Interfaz
+
+<p>
+  <img src="docs/readme/tablero.webp" width="410" alt="El tablero sobre la avenida 12 de Octubre: el plano, el nombre de la calle y del barrio, la marcha, la velocidad y la hora.">
+  <img src="docs/capturas/mapa_calles_recorridas.jpg" width="410" alt="El mapa del juego en el barrio Las Casas, con las calles ya recorridas en verde.">
+</p>
+
+El tablero es HTML y CSS. El plano y el mapa son Canvas 2D: las calles se dibujan en teselas de 512 px, en los ratos libres del navegador (`requestIdleCallback`). El borde del plano es el perfil de las cumbres que rodean Quito, cada una en su rumbo real. Las calles recorridas quedan en verde y se guardan en `localStorage`.
+
+## La ciudad frente a las fotos
+
+En **[arnoldd-h.github.io/GTA_Quitoff](https://arnoldd-h.github.io/GTA_Quitoff/)** hay 25 fotos reales de Quito junto a la misma vista en el juego, y la ciudad armada capa por capa. Aquí van cuatro; haz clic en una para verla entera y mover la línea.
+
+<p>
+  <a href="https://arnoldd-h.github.io/GTA_Quitoff/#teatro_sucre"><img src="docs/readme/teatro_sucre.webp" width="410" alt="El Teatro Sucre: a la izquierda, una foto real; a la derecha, el juego."></a>
+  <a href="https://arnoldd-h.github.io/GTA_Quitoff/#asamblea"><img src="docs/readme/asamblea.webp" width="410" alt="La Asamblea Nacional: a la izquierda, una foto real; a la derecha, el juego."></a>
+  <a href="https://arnoldd-h.github.io/GTA_Quitoff/#santo_domingo"><img src="docs/readme/santo_domingo.webp" width="410" alt="La plaza y la iglesia de Santo Domingo: a la izquierda, una foto real; a la derecha, el juego."></a>
+  <a href="https://arnoldd-h.github.io/GTA_Quitoff/#estadio"><img src="docs/readme/estadio.webp" width="410" alt="El estadio Atahualpa desde el aire: a la izquierda, una foto real; a la derecha, el juego."></a>
+</p>
+
+<sub>Fotos, en orden: [Ymblanter](https://commons.wikimedia.org/wiki/File:Quito_Teatro_Nacional_Sucre_seen_upfront.jpg), CC BY-SA 4.0; [Asamblea Nacional del Ecuador](https://commons.wikimedia.org/wiki/File:Fachada_de_la_Asamblea_Nacional,_Quito,_20_de_agosto_de_2019_-_04.jpg), CC BY-SA 2.0; [Diego Delso](https://commons.wikimedia.org/wiki/File:Iglesia_de_Santo_Domingo,_Quito,_Ecuador,_2015-07-22,_DD_193.JPG), CC BY-SA 4.0; [Agencia de Noticias ANDES](https://commons.wikimedia.org/wiki/File:MIRANDO_A_QUITO_DESDE_LAS_ALTURAS_%2837628605982%29.jpg), CC BY-SA 2.0. Cada tarjeta lleva la licencia de su foto ([detalles](docs/pagina/foto/LICENCIAS.md)).</sub>
+
+La página también viene en tu copia del proyecto: abre [docs/index.html](docs/index.html).
+
+## Código
+
+```
+src/
+  main.js          arranque, bucle de juego y opciones
+  mundo/           teselas, shaders, texturas, cielo, objetos y lugares
+  juego/           vehículos, tráfico, peatones, rutas, cámara y exploración
+  ui/              tablero, plano, mapa y menús
+  audio/           motor, ambiente y radio
+pipeline/          Python: de los datos abiertos a las teselas
+blender/scripts/   Python para Blender: modelos y fachadas
+blender/out/       110 archivos .blend editables
+public/assets/     ciudad, modelos y texturas que carga el juego
+datos/             datos de partida e intermedios
+pruebas/           comprobaciones de física, calles y alturas
+dist/              juego compilado
+docs/              página de cómo se hizo e imágenes
+```
+
+Para rehacer la ciudad a partir de los datos se ejecutan 18 scripts de `pipeline/`, en el orden de [Regenerar la ciudad](LEEME.md#regenerar-la-ciudad).
+
+## Desarrollo
+
+Con Node.js 22.12 o posterior:
+
+```
+npm install
+npm run dev
+npm run build
+```
+
+`npm run dev` sirve el juego en `http://localhost:5180` y lo actualiza al guardar. `npm run build` compila en `dist/`, que es lo que abre `Jugar.bat`.
+
+Las pruebas corren en Node, sin navegador:
+
+```
+node pruebas/fisica.mjs     # aceleración, frenado, rutas y semáforos
+node pruebas/calles.mjs     # calles tapadas por edificios u objetos
+node pruebas/niveles.mjs    # saltos y pendientes de la red de calles
+```
 
 ## Guía completa
 
-En [LEEME.md](LEEME.md) están los controles, qué partes de la ciudad son reales y cuáles estimadas, para qué sirve cada carpeta y cómo cambiar la ciudad o las texturas.
+En [LEEME.md](LEEME.md) están:
+
+- [los controles](LEEME.md#controles)
+- [qué partes de la ciudad son reales y cuáles estimadas](LEEME.md#qué-es-real-y-qué-es-aproximado)
+- [para qué sirve cada carpeta](LEEME.md#carpetas)
+- cómo cambiar [la ciudad](LEEME.md#regenerar-la-ciudad) o [las texturas](LEEME.md#cambiar-las-texturas)
 
 ## Créditos
 
