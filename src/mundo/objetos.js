@@ -105,7 +105,7 @@ export class Placas {
   _textura(a, b) {
     const k = a + '|' + b; let t = this.cache.get(k); if (t) return t; if (this.cache.size > 90) { const [q, v] = this.cache.entries().next().value; v.dispose(); this.cache.delete(q); }
     const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); [a, b].forEach((n, i) => { x.fillStyle = '#10437c'; x.fillRect(0, i * 128, 512, 128); x.strokeStyle = '#fff'; x.lineWidth = 5; x.strokeRect(9, i * 128 + 9, 494, 110); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = 62; const s2 = n.replace(/^Avenida /, 'Av. '); do x.font = `600 ${s}px "Segoe UI",Arial,sans-serif`; while (x.measureText(s2).width > 466 && --s > 20); x.fillText(s2, 256, i * 128 + 67); });
-    t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; this.cache.set(k, t); return t;
+    t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; this.cache.set(k, t); return t;
   }
   actualizar(x, z) {
     if (!this.m || Math.hypot(x - this.px, z - this.pz) < 14) return; this.px = x; this.pz = z; const c = []; for (const T of this.objetos.tes.values()) for (const p of T.placas) { const d = Math.hypot(p[0] - x, p[2] - z); if (d < 130) c.push([d, p]); } c.sort((a, b) => a[0] - b[0]);
