@@ -8,23 +8,33 @@ def base(M, h, F, mat="sillar", col=P2, vuelo=.25, i=0, tapa=True):
     if tapa: M.poligono(p,F,mat,col)
 def ven(x,z,w,h,mx=1,mz=1,marco=.28,prof=.55,ap=1.0,n=3,**k):
     return h_ojiva(x,z,w,h,n,ap,prof=prof,marco=marco,sal=.16,mx=mx,mz=mz,gm=.13,col=VITRAL,cmon=P3,cmarco=P3,**k)
-def portada(M, x, z, w, h, y, niveles, col, puerta=PUERTA, mat="sillar", timpano=True):
-    """Archivoltas: ojivas concentricas que se hunden desde y."""
+def arquivolta(M, l, w, y, sal, mat, col):
+    """Como M.marco, sin el lado de fuera ni el tramo del suelo, que no se ven."""
+    n=len(l); e=desplaza(l,w); M.malla([(a,y-sal,b) for a,b in l]+[(a,y-sal,b) for a,b in e]+[(a,y,b) for a,b in l],[q for i in range(1,n) for j in [(i+1)%n] for q in ((i,n+i,n+j,j),(i,j,2*n+j,2*n+i))],mat,col)
+def pretil(M, x0, x1, y, z, h, paso=1.3, g=.26, mat="sillar"):
+    """Balaustrada de piedra para lo alto: se ve de frente y desde abajo."""
+    k=max(1,int((x1-x0)/paso)); w=paso*.3; M.caja(x0,x1,y,y+g,z+h*.82,z+h,mat,P3,"id"); M.caja(x0,x1,y,y+g,z,z+h*.16,mat,P3,"idba")
+    for i in range(k): x=x0+(i+.5)*(x1-x0)/k; M.caja(x-w/2,x+w/2,y+.04,y+g-.04,z+h*.16,z+h*.82,mat,P3,"bta")
+def portada(M, x, z, w, h, y, niveles, col, puerta=PUERTA, mat="sillar", timpano=True, al=None):
+    """Archivoltas: ojivas concentricas que se hunden desde y. al: alto de las puertas; encima van dos vidrieras."""
     for i in range(niveles):
-        q=.42*(i+1); p,_=ojiva(x,z,w-2*q,h-q*1.15,5); M.marco(limpia(p),.42,y+.45*(i+1),.45,mat,col if i%2 else P3)
+        q=.42*(i+1); p,_=ojiva(x,z,w-2*q,h-q*1.15,5); arquivolta(M,limpia(p),.42,y+.45*(i+1),.45,mat,col if i%2 else P3)
     q=.42*niveles; p,zi=ojiva(x,z,w-2*q,h-q*1.15,5); p=limpia(p); yy=y+.45*niveles; M.malla([(a,yy,b) for a,b in p],[range(len(p))],mat,P1)
-    r=(w-2*q)/2; al=zi*.92
+    r=(w-2*q)/2; vid=al; al=al or zi*.92
     for sg in (-1,1): M.caja(*sorted((x+sg*.12,x+sg*(r-.05))),yy-.14,yy,z,z+al,"muro",puerta,"ba")
     M.caja(x-.14,x+.14,yy-.3,yy,z,z+al,mat,P3,"ba"); M.caja(x-r,x+r,yy-.2,yy,z+al,z+al+.35,mat,P3,"a")
-    if timpano: M.figura(x,yy-.25,z+al+.35,(h-q*1.15-al)*.72,mat,P3,n=6)
-def roseton(M, x, z, r, y, mat, col, petalos=12, prof=.7):
+    if timpano: M.figura(x,yy-.25,z+al+.35,(h-q*1.15-al)*(.5 if vid else .72),mat,P3,n=6)
+    if vid: [vitral(M,x+sg*r*.5,z+al+.6,r*.62,(h-q*1.15-al)*.5,yy-.02,.12) for sg in (-1,1)]
+def roseton(M, x, z, r, y, mat, col, petalos=12, prof=.7, ligero=False):
     """Traceria de un roseton cuyo hueco circular ya existe."""
     yy=y+prof
     for i in range(petalos):
         a=2*pi*i/petalos; ca,sa=cos(a),sin(a); w=.07*r**.5; p=[(x+r*.24*ca-w*sa,z+r*.24*sa+w*ca),(x+r*.24*ca+w*sa,z+r*.24*sa-w*ca),(x+r*ca+w*sa,z+r*sa-w*ca),(x+r*ca-w*sa,z+r*sa+w*ca)]
         M.muro(p,y=yy-.22,mat=mat,col=col,canto=.2)
-        b=a+pi/petalos; q=r*.80; k=r*.17; l=[(x+q*cos(b)+k*cos(t),z+q*sin(b)+k*sin(t)) for t in (2*pi*j/6 for j in range(6))]; M.marco(l,r*.05,yy-.05,.12,mat,col,True,True)
-    for rr,g in ((r*.24,.07*r),(r*.60,.045*r)): M.marco([(x+rr*cos(2*pi*j/12),z+rr*sin(2*pi*j/12)) for j in range(12)],g,yy-.05,.18,mat,col)
+        b=a+pi/petalos; q=r*.80; k=r*.17; l=[(x+q*cos(b)+k*cos(t),z+q*sin(b)+k*sin(t)) for t in (2*pi*j/6 for j in range(6))]
+        if ligero: e=desplaza(l,r*.05); M.malla([(a,yy-.17,b) for a,b in l+e],[(j,6+j,6+(j+1)%6,(j+1)%6) for j in range(6)],mat,col)
+        else: M.marco(l,r*.05,yy-.05,.12,mat,col,True,True)
+    for rr,g in ((r*.24,.07*r),(r*.60,.045*r)): M.marco([(x+rr*cos(2*pi*j/12),z+rr*sin(2*pi*j/12)) for j in range(12)],g,yy-.05,.18,mat,col,True,ligero)
 def reloj(M, x, z, r, y, col=P3):
     M.marco([(x+r*cos(2*pi*j/16),z+r*sin(2*pi*j/16)) for j in range(16)],r*.16,y,.22,"sillar",col,True,True)
     M.malla([(x+r*cos(2*pi*j/16),y-.04,z+r*sin(2*pi*j/16)) for j in range(16)],[range(16)],"muro",c("#f6f3e6"))
@@ -43,37 +53,47 @@ def estribos(M, w, z0, z1, g, v, col=P1, talud=1.2):
     for x in (0,w-g):
         M.caja(x,x+g,-v,0,z0,z1-talud,"sillar",col,"bta"); M.cara([(x,-v,z1-talud),(x+g,-v,z1-talud),(x+g,0,z1),(x,0,z1)],"sillar",P3)
         M.cara([(x,0,z1-talud),(x,-v,z1-talud),(x,0,z1)],"sillar",col); M.cara([(x+g,-v,z1-talud),(x+g,0,z1-talud),(x+g,0,z1)],"sillar",col)
+def vitral(M, x, z, w, h, y, marco=.16, n=3):
+    """Vidriera ojival pegada a un muro ya hecho."""
+    p=limpia(ojiva(x,z,w,h,n)[0]); M.malla([(a,y,b) for a,b in p],[range(len(p))],"vidrio",VITRAL); M.marco(p,marco,y,.14,"sillar",P3,True,True)
+def ojo(M, x, z, r, y): M.malla([(x+r*cos(k*pi/4),y,z+r*sin(k*pi/4)) for k in range(8)],[range(8)],"vidrio",VITRAL)
+def frontis(M, x, w, h, zb, ancho, punta, y=-.55, canto=.55):
+    """Gablete de una portada: triangulo de media anchura 'ancho' que arranca en zb, con el arco (w,h) recortado."""
+    k=[q for q in limpia(ojiva(x,0,w,h,6)[0])[2:] if q[1]>=zb]; M.muro([(k[0][0],zb),(x+ancho,zb),(x,punta),(x-ancho,zb),(k[-1][0],zb)]+k[::-1],y=y,mat="sillar",col=P3,canto=canto); M.cruz(x,y+canto/2,punta-.2,1.5,"sillar",P3,.22)
 def basilica(M, L, h):
-    F=2.0; ZB=h["suelo_min"]-1.5; org=(-34,-47.55,F,-38.7); w=10.2; tx=13.2; cy=5.3; TOPE=115-F
+    """Las alturas salen de medir dos fotos (desde el parque de al lado y desde el Panecillo): dan 85 m hasta la punta de las cruces, no los 115 que se suelen publicar.
+    Todas sobre el piso F, que esta 2 m por encima del terreno en el centro."""
+    F=2.0; ZB=h["suelo_min"]-1.5; org=(-34,-47.55,F,-38.7); w=10.2; tx=13.2; cy=5.3; TOPE=83.5; Z1,Z2,Z3,Z4=17.0,30.4,42.2,56.6; ALA=13.6; NAVE=29.2; CUM=38.4
     # --- lejano
     with L.en(*org):
         W=c("#30363d"); hw=7.5
-        L.poligono([(-18.4,0),(18.4,0),(18.4,90),(10,101),(-10,101),(-18.4,90)],12.5,"pizarra",TECHO); L.moldura([(-18.4,0),(18.4,0),(18.4,90),(10,101),(-10,101),(-18.4,90)],[(0,ZB-F),(0,12.5)],"sillar",P1)
-        L.moldura([(-12.8,10),(12.8,10),(12.8,86),(6,96),(-6,96),(-12.8,86)],[(0,12.5),(0,17.5),(-5,20)],"sillar",P1)
-        L.moldura([(-hw,1),(hw,1),(hw,84),(4,91),(-4,91),(-hw,84)],[(0,19),(0,33)],"sillar",P1); L.dos_aguas(-hw,hw,2,84,33,10,"pizarra",TECHO,.3,.3); L.cara([(-hw,1.9,33),(hw,1.9,33),(0,1.9,43.5)],"sillar",P1)
-        L.torno(0,84,[(7.6,33),(0,43)],4,"pizarra",TECHO,False,0,180)
+        L.poligono([(-18.4,0),(18.4,0),(18.4,90),(10,101),(-10,101),(-18.4,90)],ALA,"pizarra",TECHO); L.moldura([(-18.4,0),(18.4,0),(18.4,90),(10,101),(-10,101),(-18.4,90)],[(0,ZB-F),(0,ALA)],"sillar",P1)
+        L.moldura([(-12.8,10),(12.8,10),(12.8,86),(6,96),(-6,96),(-12.8,86)],[(0,ALA),(0,17.5),(-5,19.2)],"sillar",P1)
+        L.moldura([(-hw,1),(hw,1),(hw,84),(4,91),(-4,91),(-hw,84)],[(0,18.6),(0,NAVE+.8)],"sillar",P1); L.dos_aguas(-hw,hw,2,84,NAVE,CUM-NAVE,"pizarra",TECHO,.3,.3); L.cara([(-6.4,1.7,Z2),(6.4,1.7,Z2),(0,1.7,39.4)],"sillar",P1)
+        L.torno(0,84,[(7.6,NAVE),(0,CUM)],4,"pizarra",TECHO,False,0,180)
         for s in (-1,1):
             with L.en(espejo=s<0):
                 with L.en(18.4,57,0,90):
-                    L.caja(0,14,0,18,0,33,"sillar",P1); L.dos_aguas(0,14,0,18,33,10.5,"pizarra",TECHO,.2,.3,P1,"sillar"); L.malla([(7+4*cos(k*pi/4),-.1,24+4*sin(k*pi/4)) for k in range(8)],[range(8)],"liso",W); L.plano(4.5,9.5,0,11,-.1,"liso",W)
+                    L.caja(0,14,0,18,0,NAVE,"sillar",P1); L.dos_aguas(0,14,0,18,NAVE,CUM-NAVE,"pizarra",TECHO,.2,.3,P1,"sillar"); L.malla([(7+3.6*cos(k*pi/4),-.1,21.6+3.6*sin(k*pi/4)) for k in range(8)],[range(8)],"liso",W); L.plano(4.4,9.6,0,13,-.1,"liso",W)
+                    for x in (.6,13.4): L.torno(x,.6,[(1.3,29),(0,38.6)],4,"sillar",P2,False)
                 for i in range(7):
                     y=11+6.57*i
-                    with L.en(18.4,y,0,90): L.plano(1.9,4.6,2.5,10.5,-.12,"liso",W)
-                    with L.en(7.5,y,0,90): L.plano(1.6,4.9,21.5,31.5,-.12,"liso",W)
-                    L.cara([(17.2,y,15),(7.5,y,27.5),(7.5,y,29)],"sillar",P1); L.cara([(7.5,y,29),(7.5,y,27.5),(17.2,y,15)],"sillar",P1); L.torno(17.8,y,[(1.1,12.4),(1.1,18),(0,24)],4,"sillar",P2,False)
-                x0=tx-w/2
+                    with L.en(18.4,y,0,90): L.plano(1.9,4.6,6.8,12.8,-.12,"liso",W); L.cara([(.9,-.1,ALA),(5.7,-.1,ALA),(3.3,-.1,18)],"sillar",P1)
+                    with L.en(7.5,y,0,90): L.plano(1.6,4.9,19.8,27.2,-.12,"liso",W)
+                    L.cara([(17.2,y,15),(7.5,y,22.6),(7.5,y,24)],"sillar",P1); L.cara([(7.5,y,24),(7.5,y,22.6),(17.2,y,15)],"sillar",P1); L.torno(17.8,y,[(1.2,13.4),(0,20.4)],4,"sillar",P2,False)
                 with L.en(tx,cy):
                     for a in range(4):
                         with L.en(giro=90*a):
                             with L.en(-w/2,-w/2):
-                                L.plano(0,w,0,66,0,"sillar",P1)
-                                if a in(0,1,3): L.plano(3.2,7,22,35,-.1,"liso",W)
-                                for x in (2,5.6): L.plano(x,x+2.6,39.5,54,-.1,"liso",W)
-                                L.cara([(1,-.2,62),(w-1,-.2,62),(w/2,-.2,74)],"sillar",P3); L.malla([(w/2+2*cos(k*pi/3),-.35,62+2*sin(k*pi/3)) for k in range(6)],[range(6)],"muro",c("#f6f3e6"))
-                            L.torno(w/2,w/2,[(1.1,64),(0,80)],4,"sillar",P2,False)
-                    L.torno(0,0,[(5.1,66),(0,TOPE)],8,"sillar",P2,False)
-        L.plano(-8.2,8.2,0,38,1.2,"sillar",P1); L.plano(-2.4,2.4,0,8.5,1.0,"liso",PUERTA); L.malla([(4.2*cos(k*pi/5),1.0,26+4.2*sin(k*pi/5)) for k in range(10)],[range(10)],"liso",W); L.plano(-8,8,34.2,37.5,1.0,"liso",W)
-        L.caja(-5,5,59,69,38,51,"sillar",P1); L.torno(0,64,[(5,51),(0,76)],8,"sillar",P2,False)
+                                L.plano(0,w,0,Z4,0,"sillar",P1)
+                                if a in(0,1): L.plano(3.1,7.1,18.2,26.4,-.1,"liso",W); L.plano(3.4,6.8,0,12.6,-.1,"liso",W); L.cara([(2.2,-.4,11.4),(8,-.4,11.4),(5.1,-.4,21)],"sillar",P3)
+                                for x in (1.95,4.25,6.55): L.plano(x,x+1.7,32.2,37.6,-.1,"liso",W)
+                                for x in (3.2,5.5): L.plano(x,x+1.5,43.6,47.2,-.1,"liso",W)
+                                L.cara([(2.6,-.05,Z4),(7.6,-.05,Z4),(5.1,-.05,62.4)],"sillar",P3); L.malla([(w/2+2.2*cos(k*pi/4),-.35,50.2+2.2*sin(k*pi/4)) for k in range(8)],[range(8)],"muro",c("#f6f3e6"))
+                            L.torno(w/2-.5,w/2-.5,[(1.2,55),(1.2,59.6),(0,67.6)],4,"sillar",P2,False)
+                    L.torno(0,0,[(4.5,Z4),(4.0,63),(1.9,71),(0,TOPE-2.5)],8,"sillar",P2,False)
+        L.plano(-8.2,8.2,0,Z2+1,1.2,"sillar",P1); L.plano(-2.6,2.6,0,11,1.0,"liso",PUERTA); L.cara([(-7.3,.7,9.2),(7.3,.7,9.2),(0,.7,21.2)],"sillar",P3); L.malla([(3.7*cos(k*pi/5),1.0,22.9+3.7*sin(k*pi/5)) for k in range(10)],[range(10)],"liso",W)
+        L.caja(-4.6,4.6,59.4,68.6,33,37.6,"sillar",P1); L.torno(0,64,[(5.8,37.6),(2.9,47.2),(2.9,53),(0,71)],8,"sillar",P2,False)
         L.caja(-7,.8,101,133,ZB-F,9,"sillar",P1); L.dos_aguas(-7,.8,101,133,9,6,"pizarra",TECHO,.2,.2,P1,"sillar")
     # --- cercano
     base(M,h,F)
@@ -83,93 +103,107 @@ def basilica(M, L, h):
         M.escalinata(-12,12,-5.2,0.2,-2.4,0,9,S,P3,ZB-F)
         for s in (-1,1):
             with M.en(espejo=s<0):
-                # ---- torre
+                # ---- torre: portada y tres cuerpos separados por balaustradas, reloj y aguja calada
                 with M.en(tx,cy):
-                    def h1(a): return [h_ojiva(w/2,0,4.4,9.4,5,prof=.1,mat=None),ven(3.5,12,1.5,6.5,0,0),ven(6.7,12,1.5,6.5,0,0)] if a==0 else ([ven(3.5,11,1.5,7.5,0,0),ven(6.7,11,1.5,7.5,0,0)] if a==1 else [])
-                    def e1(a):
-                        if a<2 or a==3: estribos(M,w,0,20,1.7,1.0)
-                        if a==0: portada(M,w/2,0,4.4,9.4,0,2,P2,timpano=False)
-                    cuerpo(M,0,0,w,0,20,h1,caras=(0,1),extra=e1)
-                    cuerpo(M,0,0,w,20,37,lambda a:[ven(w/2,22.2,4.6,13,2,2,.4)],caras=(0,1),extra=lambda a:estribos(M,w,20,37,1.5,.8))
-                    cuerpo(M,0,0,w,20,37,lambda a:[],caras=(2,3))
-                    cuerpo(M,0,0,w,37,57,lambda a:[ven(x,39.3,2.7,15,0,0,.3,.9) for x in (3.35,6.85)],extra=lambda a:(estribos(M,w,37,57,1.3,.5),[M.caja(x-1.35,x+1.35,.45,.9,39.3+2.05*k,39.6+2.05*k,S,P2,"aidb") for x in (3.35,6.85) for k in range(1,6)]))
-                    for z in (20,37,57): M.cornisa(rect(-w/2,w/2,-w/2,w/2),z-.4,.8,.75,S,P3)
-                    cuerpo(M,0,0,w,57.4,66,lambda a:[])
+                    def e1(a): estribos(M,w,0,Z1,1.7,1.0); portada(M,w/2,0,4.8,14.2,0,3,P2,timpano=False,al=6.0); frontis(M,w/2,4.8,14.2,11.2,2.95,21)
+                    cuerpo(M,0,0,w,0,Z1,lambda a:[h_ojiva(w/2,0,4.8,14.2,5,prof=.1,mat=None)],caras=(0,1),extra=e1)
+                    def e2(a):
+                        estribos(M,w,Z1,Z2,1.5,.8); pretil(M,0,w,-.5,Z1+.1,1.05)
+                        for x,q in ((-1.75,4.7),(0,6.5),(1.75,4.7)): vitral(M,w/2+x,18.4,1.2,q,.48)
+                    cuerpo(M,0,0,w,Z1,Z2,lambda a:[h_ojiva(w/2,17.9,6.3,10.3,6,prof=.5,mat=S,col=P1,marco=.35,sal=.25,cmarco=P3)],caras=(0,1),extra=e2)
+                    cuerpo(M,0,0,w,Z1,Z2,lambda a:[],caras=(2,3))
+                    def e3(a):
+                        estribos(M,w,Z2,Z3,1.35,.6); pretil(M,0,w,-.5,Z2+.1,1.15); [M.caja(x-.85,x+.85,.45,.9,33+1.35*k,33.25+1.35*k,S,P2,"taidb") for x in (2.8,5.1,7.4) for k in range(3)]
+                    cuerpo(M,0,0,w,Z2,Z3,lambda a:[ven(x,32.1,1.7,5.7,0,0,.24,.95,n=2) for x in (2.8,5.1,7.4)]+[h_circ(x,39.4,.6,8,prof=.3,mat="vidrio",col=VITRAL) for x in (3.95,6.25)],extra=e3)
+                    def e4(a):
+                        estribos(M,w,Z3,Z4,1.2,.45); pretil(M,0,w,-.5,Z3+.1,1.15); M.marco(limpia(ojiva(w/2,47.5,6.0,7.9,4)[0]),.34,0,.4,S,P3)
+                    cuerpo(M,0,0,w,Z3,Z4,lambda a:[ven(x,43.6,1.5,3.6,0,1,.2,.45,n=2) for x in (3.95,6.25)],extra=e4)
+                    for z in (Z1,Z2,Z3,Z4): M.cornisa(rect(-w/2,w/2,-w/2,w/2),z-.55,.65,.7,S,P3)
+                    M.poligono(rect(-w/2,w/2,-w/2,w/2),Z4+.1,S,P2)
                     for a in range(4):
                         with M.en(giro=a*90):
-                            M.gablete(-w/2+1,w/2-1,63.4,12.5,-w/2-.35,1.1,S,P1,[],.4,2,1.6); reloj(M,0,62,2.35,-w/2-.36)
-                            M.plano(-w/2+1,w/2-1,57.6,63.4,-w/2-.35,S,P1)
-                            for x in (-w/2+1,w/2-1): M.cara([(x,-w/2,57.6),(x,-w/2-.35,57.6),(x,-w/2-.35,63.6),(x,-w/2,63.6)][::1 if x<0 else -1],S,P1)
-                            M.marco([(.55*cos(j*pi/4),69.2+.55*sin(j*pi/4)) for j in range(8)],.25,-w/2-.35,.15,S,P3)
-                            M.pinaculo(w/2-.35,w/2-.35,57.4,2.0,22.5,S,P2,True)
-                            with M.en(giro=45): M.pinaculo(0,-4.9,66,1.0,13,S,P3)
-                    M.aguja(0,0,66,TOPE-3.2,5.05,8,S,P2,8,t=1.2)
+                            reloj(M,0,50.2,2.15,-w/2-.02); M.gablete(-2.5,2.5,Z4+.1,5.5,-w/2+.1,1.1,S,P1,[h_rect(0,58.3,.7,1.2,prof=.35,mat="vidrio",col=VITRAL)],.34,2,1.2,pico=0)
+                            M.pinaculo(w/2-.55,w/2-.55,55.4,2.0,12.2,S,P2,True)
+                            for x in (-3.55,3.55): M.pinaculo(x,-w/2+.6,Z4,.85,6.6,S,P3)
+                            with M.en(giro=45): M.pinaculo(0,-4.75,Z4,1.0,9.2,S,P3)
+                    # aguja: ocho caras inclinadas con tracerias, buhardas y una corona de pinaculos
+                    ZA=79.4; R0=4.45; ap=lambda z:R0*cos(pi/8)*(1-(z-Z4)/(ZA-Z4)); M.aguja(0,0,Z4,ZA,R0,8,S,P2,7,t=1.05)
                     for a in range(8):
                         with M.en(giro=45*a):
-                            M.gablete(-1.15,1.15,72.5,4.4,-4.55,1.6,S,P1,[],.22); M.caja(-1.15,1.15,-4.55,-3,68.5,72.5,S,P1,"ba"); M.plano(-.55,.55,69.4,73.4,-4.6,"vidrio",VITRAL)
-                    M.cruz(0,0,TOPE-3.4,3.4,"metal",BRONCE,.28)
+                            if a%2: M.gablete(-1.1,1.1,61.4,4.3,-4.15,1.6,S,P1,[],.22,pico=0); M.caja(-1.1,1.1,-4.15,-2.8,Z4,61.4,S,P1,"ba"); M.plano(-.5,.5,58.2,62.6,-4.2,"vidrio",VITRAL)
+                            for x,z,q,e in ((-.62,59.4,.75,5.4),(.62,59.4,.75,5.4),(0,68.6,.6,3.4)): p=limpia(ojiva(x*(1 if a%2==0 else .9),z,q,e,2)[0]); M.malla([(u,-ap(v)-.05,v) for u,v in p],[range(len(p))],"vidrio",VITRAL)
+                            M.malla([(.55*cos(j*pi/4),-ap(66.6+.55*sin(j*pi/4))-.05,66.6+.55*sin(j*pi/4)) for j in range(8)],[range(8)],"vidrio",VITRAL)
+                            with M.en(giro=22.5): M.pinaculo(0,-1.95,68.8,.55,4.2,S,P3)
+                    M.cruz(0,0,ZA-.3,TOPE-ZA+.3,"metal",BRONCE,.3)
                 M.marca('torre')
                 # ---- nave: siete tramos y dos del coro
                 T=[(11+6.571*i,6.571) for i in range(7)]+[(71+6.5*i,6.5) for i in range(2)]
                 for y,a in T:
                     with M.en(18.4,y,0,90):
-                        M.muro(rect(0,a,0,12.5),[ven(a/2,2.4,2.9,8.6,1,1,.32)],0,S,P1); M.gablete(a/2-2.2,a/2+2.2,12.3,4.4,-.12,1.4,S,P1,[],.28,0)
-                    with M.en(13,y,0,90): M.muro(rect(0,a,14.4,18),[],0,S,P1)
-                    with M.en(7.5,y,0,90): M.muro(rect(0,a,19.8,33),[ven(a/2,21.2,3.7,10.8,2,2,0)],0,S,P1)
+                        M.muro(rect(0,a,0,ALA),[ven(a/2,6.7,2.9,6.3,1,1,.32)],0,S,P1); M.gablete(a/2-2.4,a/2+2.4,ALA-.2,4.6,-.12,1.4,S,P1,[],.28,0,pico=0); ojo(M,a/2,15,.55,-.16)
+                    with M.en(13,y,0,90): M.muro(rect(0,a,15,17.6),[],0,S,P1)
+                    with M.en(7.5,y,0,90): M.muro(rect(0,a,19,NAVE),[ven(a/2,19.5,3.6,8.0,1,2,0)],0,S,P1)
                     contrafuerte(M,y)
+                    # buharda triangular del tejado
+                    v=y+a/2; M.cara([(5.9,v-.8,31.5),(5.9,v+.8,31.5),(5.9,v,33.2)],"vidrio",VITRAL); [M.cara(q,"pizarra",TECHO) for q in ([(5.9,v,33.2),(5.9,v+.95,31.3),(4.3,v,33.2)],[(5.9,v-.95,31.3),(5.9,v,33.2),(4.3,v,33.2)])]
                 contrafuerte(M,83.9)
                 for y0,y1 in ((11,57),(71,84)):
-                    M.cara([(18.6,y0,12.6),(18.6,y1,12.6),(13,y1,14.6),(13,y0,14.6)],"pizarra",TECHO); M.cara([(13.3,y0,17.9),(13.3,y1,17.9),(7.5,y1,20),(7.5,y0,20)],"pizarra",TECHO)
-                    with M.en(7.5,y0,0,90): M.cornisa([(0,0),(y1-y0,0)],32.6,.7,.55,S,P3,False)
-                    with M.en(18.4,y0,0,90): M.cornisa([(0,0),(y1-y0,0)],12.1,.5,.35,S,P3,False)
+                    M.cara([(18.6,y0,ALA+.1),(18.6,y1,ALA+.1),(13,y1,15.2),(13,y0,15.2)],"pizarra",TECHO); M.cara([(13.3,y0,17.5),(13.3,y1,17.5),(7.5,y1,19.2),(7.5,y0,19.2)],"pizarra",TECHO)
+                    with M.en(7.5,y0,0,90): M.cornisa([(0,0),(y1-y0,0)],NAVE-.5,.6,.55,S,P3,False); pretil(M,0,y1-y0,-.5,NAVE+.1,1.0,1.8)
+                    with M.en(18.4,y0,0,90): M.cornisa([(0,0),(y1-y0,0)],ALA-.4,.5,.35,S,P3,False); M.cornisa([(0,0),(y1-y0,0)],4.3,.45,.3,S,P3,False)
                 M.marca('tramos')
                 # ---- crucero
                 with M.en(18.4,57,0,90):
-                    a=14; M.muro(rect(0,a,0,33),[h_ojiva(7,0,6.4,10.8,5,prof=.1,mat=None),h_circ(7,22.5,4.1,24,prof=.7,col=VITRAL,marco=.6,cmarco=P3,sal=.3)],0,S,P1); portada(M,7,0,6.4,10.8,0,2,P2); roseton(M,7,22.5,4.1,0,S,P3)
-                    M.gablete(0,a,33,11.5,0,.9,S,P1,[ven(x,34.2,1.1,q,0,0,.18,.4) for x,q in ((5,3.6),(7,5.6),(9,3.6))],.5,5,2.2); estribos(M,a,0,30,1.7,.5); M.cornisa([(0,0),(a,0)],13.2,.6,.35,S,P3,False); M.cornisa([(0,0),(a,0)],29.6,.6,.35,S,P3,False)
-                    for x in (.6,a-.6): M.pinaculo(x,.6,30,1.9,17,S,P2,True)
+                    a=14; M.muro(rect(0,a,0,NAVE),[h_ojiva(7,0,7.6,14.6,5,prof=.1,mat=None),h_circ(7,22.2,3.6,24,prof=.7,col=VITRAL,marco=.6,cmarco=P3,sal=.3)],0,S,P1); portada(M,7,0,7.6,14.6,0,4,P2,timpano=False,al=6.5); roseton(M,7,22.2,3.6,0,S,P3,ligero=True); frontis(M,7,7.6,14.6,9.4,6.1,20.6)
+                    M.marco(limpia(ojiva(7,17.2,9.4,10.8,6,.9)[0]),.4,0,.4,S,P3); pretil(M,1.6,a-1.6,-.5,NAVE+.1,1.0)
+                    M.gablete(1.2,a-1.2,NAVE,10.2,.1,.9,S,P1,[h_circ(7,33.2,1.6,12,prof=.4,mat="vidrio",col=VITRAL,marco=.35,cmarco=P3,sal=.2)],.5,5,1.6,pico=0); roseton(M,7,33.2,1.6,.1,S,P3,6,.35,ligero=True); estribos(M,a,0,26,1.7,.6); M.cornisa([(0,0),(a,0)],16.4,.6,.35,S,P3,False); M.cornisa([(0,0),(a,0)],NAVE-.6,.65,.45,S,P3,False)
+                    for x in (.7,a-.7): M.pinaculo(x,.4,25.4,1.8,13,S,P2,True); M.pinaculo(x+(1.35 if x<7 else -1.35),.1,26.6,1.0,7.4,S,P3)
                 for y,g in ((57,0),(71,180)):
-                    with M.en(7.5 if g==0 else 18.4,y,0,g): M.muro(rect(0,10.9,12,33),[ven(5.4 if g==0 else 5.5,21.5,3.2,10,1,2)],0,S,P1); M.cornisa([(0,0),(10.9,0)],32.6,.7,.5,S,P3,False)
-        with M.en(18.4,57,0,90): M.dos_aguas(0,14,.9,35.9,33.2,10,"pizarra",TECHO,.35,.25)
+                    with M.en(7.5 if g==0 else 18.4,y,0,g): M.muro(rect(0,10.9,13,NAVE),[ven(5.4 if g==0 else 5.5,19.4,3.2,7.7,1,2)],0,S,P1); M.cornisa([(0,0),(10.9,0)],NAVE-.5,.6,.5,S,P3,False)
+        with M.en(18.4,57,0,90): M.dos_aguas(0,14,.9,35.9,NAVE+.2,CUM-NAVE-.3,"pizarra",TECHO,.35,.25)
         M.marca('crucero')
         # ---- cuerpo central de la fachada
         with M.en(0,1.2):
-            M.muro(rect(-8.2,8.2,0,34),[h_ojiva(0,0,8.4,13,6,prof=.1,mat=None),h_circ(0,24.6,4.7,28,prof=.8,col=VITRAL,marco=.7,cmarco=P3,sal=.35)],0,S,P1); portada(M,0,0,8.4,13,0,5,P2); roseton(M,0,24.6,4.7,0,S,P3,14,.8)
-            p,_=ojiva(0,8.2,8.4,4.8,6,1); p=ojiva(0,0,8.4,13,6)[0]; arco=limpia(p)[2:]; k=[q for q in arco if q[1]>=7.2]
-            M.muro([(k[0][0],7.2),(5.6,7.2),(0,20.2),(-5.6,7.2),(k[-1][0],7.2)]+k[::-1],y=-.55,mat=S,col=P3,canto=.55)
-            p=limpia(ojiva(0,17.4,11.8,15.6,6,.9)[0]); M.marco(p,.45,0,.45,S,P3)
-            M.muro(rect(-8.2,8.2,34,38.6),[ven(-7.2+1.8*i,34.6,1.25,3.4,0,0,.12,1.1) for i in range(9)],0,S,P1); M.cornisa([(-8.2,0),(8.2,0)],33.6,.6,.5,S,P3,False); M.cornisa([(-8.2,0),(8.2,0)],38.4,.7,.6,S,P3,False); M.balaustrada(-8.2,8.2,-.45,39.1,1.2,S,P3,.62)
-            M.gablete(-7.6,7.6,38.6,12.5,.9,.9,S,P1,[ven(x,40.2,1.5,q,0,1,.2,.5) for x,q in ((-2.6,4.6),(0,7.2),(2.6,4.6))],.5,6,2.6)
-            for x in (-8,8): M.caja(x-.55,x+.55,-.5,0,0,34,S,P2,"ba")
-        M.dos_aguas(-7.5,7.5,2.4,84,33.2,10,"pizarra",TECHO,.4,.25)
-        for i in range(8): M.torno(0,16+9.4*i,[(.28,43.2),(.05,44.6)],4,"metal",c("#4c4f50"),False)
+            M.muro(rect(-8.2,8.2,0,Z2),[h_ojiva(0,0,8.4,15,6,prof=.1,mat=None),h_circ(0,22.9,3.75,28,prof=.8,col=VITRAL,marco=.7,cmarco=P3,sal=.35)],0,S,P1); portada(M,0,0,8.4,15,0,5,P2,al=6.4); roseton(M,0,22.9,3.75,0,S,P3,14,.8,ligero=True); frontis(M,0,8.4,15,9.2,7.3,21.2)
+            M.marco(limpia(ojiva(0,16.7,10.2,11.6,6,.9)[0]),.45,0,.45,S,P3); M.cornisa([(-8.2,0),(8.2,0)],Z2-.55,.65,.6,S,P3,False); M.cornisa([(-8.2,0),(8.2,0)],Z1-.5,.5,.3,S,P3,False); pretil(M,-8.2,8.2,-.5,Z2+.1,1.15)
+            M.gablete(-6.4,6.4,Z2,9.0,.5,.9,S,P1,[h_circ(0,34.6,1.5,12,prof=.4,mat="vidrio",col=VITRAL,marco=.35,cmarco=P3,sal=.2)],.5,6,1.8,pico=0); roseton(M,0,34.6,1.5,.5,S,P3,6,.35,ligero=True)
+            for x in (-7.9,7.9): M.caja(x-.55,x+.55,-.6,0,0,Z2,S,P2,"ba"); M.pinaculo(x,-.1,Z2,1.1,4.6,S,P2,True)
+        M.dos_aguas(-7.5,7.5,2.4,84,NAVE+.2,CUM-NAVE-.2,"pizarra",TECHO,.4,.25)
+        for i in range(17):
+            y=10+4.6*i
+            if not 58<y<70: M.torno(0,y,[(.2,CUM-.1),(.05,CUM+1.1)],4,"metal",c("#4c4f50"),False)
         M.marca('centro')
-        # ---- aguja del crucero
+        # ---- aguja del crucero: cuerpo con cuatro gabletes, linterna abierta y piramide
         with M.en(0,64):
-            q=9.2; cuerpo(M,0,0,q,36,51,lambda a:[ven(x,42.2,1.9,7.4,0,0,.22,.7) for x in (2.9,6.3)],extra=lambda a:estribos(M,q,38,51,1.1,.45)); M.cornisa(rect(-q/2,q/2,-q/2,q/2),50.6,.8,.5,S,P3)
+            q=9.2; cuerpo(M,0,0,q,31,37.6,lambda a:[]); M.cornisa(rect(-q/2,q/2,-q/2,q/2),37.1,.6,.4,S,P3); M.torno(0,0,[(6.2,37.6),(2.95,47.2)],8,"pizarra",TECHO,False)
             for a in range(4):
-                with M.en(giro=90*a): M.gablete(-q/2+.8,q/2-.8,51.4,6.6,-q/2+.1,.9,S,P1,[h_circ(0,53.4,.8,8,prof=.3,col=VITRAL)],.3,2,1.1); M.pinaculo(q/2-.3,q/2-.3,50.8,1.5,11,S,P2,True)
-            M.aguja(0,0,51.4,75.2-F,4.4,8,S,P2,6,t=.9); M.cruz(0,0,75-F,2.6,"metal",BRONCE,.22)
+                with M.en(giro=90*a): M.gablete(-3.5,3.5,37.6,8.0,-q/2+.1,1.2,S,P1,[ven(0,38.3,2.7,5.2,1,0,.22,.5,n=2)],.32,3,1.2,pico=0); [M.cara(l,"pizarra",TECHO) for l in ([(-3.4,-3.4,37.6),(0,-3.4,45.4),(0,-2.2,45.4),(-3.4,-1.5,37.6)][::-1],[(3.4,-3.4,37.6),(0,-3.4,45.4),(0,-2.2,45.4),(3.4,-1.5,37.6)])]; M.pinaculo(q/2-.4,q/2-.4,36.6,1.4,9.6,S,P2,True)
+            M.torno(0,0,[(3.05,46.9),(3.15,47.2),(3.15,47.6),(2.6,47.6)],8,S,P3,False); M.torno(0,0,[(2.5,52.2),(3.05,52.2),(3.2,52.6),(3.2,53),(2.6,53)],8,S,P3,False); M.poligono(regular(0,0,2.7,8,22.5),52.25,S,P2,True); M.poligono(regular(0,0,2.8,8,22.5),47.55,S,P2)
+            for a in range(8):
+                with M.en(giro=45*a):
+                    M.gablete(-1.05,1.05,52.8,3.0,-2.95,.5,S,P3,[],.16,pico=0); M.marco([(.8*cos(pi*k/4),50.9+1.1*sin(pi*k/4)) for k in range(5)],.22,-2.4,.3,S,P3,False)
+                    with M.en(giro=22.5): M.caja(-.2,.2,-2.95,-2.5,47.5,52.3,S,P2,"bt"); M.pinaculo(0,-3.25,51.8,.5,4.6,S,P2)
+            M.aguja(0,0,53,69.6,2.75,8,S,P2,9,t=.75); M.torno(0,0,[(0,68.9),(.36,69.4),(0,69.9)],6,"metal",BRONCE); M.cruz(0,0,69.5,2.7,"metal",BRONCE,.14)
         M.marca('aguja')
         # ---- abside y girola
         with M.en(0,84):
             for k in range(5):
                 with M.en(giro=18+36*k+90):
                     b=7.5*cos(pi/10); a=2*7.5*sin(pi/10)
-                    with M.en(-a/2,-b): M.muro(rect(0,a,19.8,33),[ven(a/2,21.2,2.6,10.8,1,2,0)],0,S,P1); M.cornisa([(0,0),(a,0)],32.6,.7,.55,S,P3,False)
+                    with M.en(-a/2,-b): M.muro(rect(0,a,19,NAVE),[ven(a/2,19.6,2.6,7.9,1,2,0)],0,S,P1); M.cornisa([(0,0),(a,0)],NAVE-.5,.6,.55,S,P3,False)
                     b=17.9*cos(pi/10); a=2*17.9*sin(pi/10)
-                    with M.en(-a/2,-b): M.muro(rect(0,a,0,12.5),[ven(a/2+q,2.4,2.4,8.2,1,1) for q in (-2.1,2.1)],0,S,P1); M.gablete(a/2-4.2,a/2+4.2,12.3,5,-.12,1.4,S,P1,[h_circ(a/2,14.4,.9,10,prof=.3,col=VITRAL)],.3,2)
+                    with M.en(-a/2,-b): M.muro(rect(0,a,0,ALA),[ven(a/2+q,6.7,2.4,6.2,1,1) for q in (-2.1,2.1)],0,S,P1); M.gablete(a/2-4.2,a/2+4.2,ALA-.2,5,-.12,1.4,S,P1,[],.3,2,pico=0); ojo(M,a/2,15.4,.9,-.16)
                 if 0<k:
                     with M.en(giro=36*k-90): contrafuerte(M,0,giro=90)
-            M.torno(0,0,[(18.1,12.6),(13,14.6),(13,17.9),(13.3,17.9),(7.2,20)],5,"pizarra",TECHO,False,0,180); M.torno(0,0,[(7.9,32.9),(0,43.2)],5,"pizarra",TECHO,False,0,180)
+            M.torno(0,0,[(18.1,ALA+.1),(13,15.2),(13,17.5),(13.3,17.5),(7.2,19.2)],5,"pizarra",TECHO,False,0,180); M.torno(0,0,[(7.9,NAVE),(0,CUM)],5,"pizarra",TECHO,False,0,180)
         M.marca('abside')
         # ---- capilla votiva
         def tramo(x0,x1,y0,y1,z,hh,eje):
             """Nave pequena: muros con ojivas y cubierta."""
             for g,o,l,ab in ((0,(x0,y0),x1-x0,eje=="y"),(90,(x1,y0),y1-y0,eje=="x"),(180,(x1,y1),x1-x0,eje=="y"),(270,(x0,y1),y1-y0,eje=="x")):
                 with M.en(*o,0,g):
-                    n=1 if ab else max(1,int(l/6)); M.muro(rect(0,l,0,z),[ven(l*(i+.5)/n,1.8,1.8,z*.68,0,0,.2) for i in range(n)],0,S,P1)
-                    if ab: M.gablete(0,l,z,hh+.4,-.1,.7,S,P1,[],.3,0,1.1)
+                    n=1 if ab else max(1,int(l/6)); M.muro(rect(0,l,0,z),[ven(l*(i+.5)/n,1.8,1.8,z*.68,0,0,0,n=2) for i in range(n)],0,S,P1)
+                    if ab: M.gablete(0,l,z,hh+.4,-.1,.7,S,P1,[],.3,0,1.1,pico=0)
                     else: M.cornisa([(0,0),(l,0)],z-.3,.5,.3,S,P3,False)
             if eje=="y": M.dos_aguas(x0,x1,y0+.5,y1-.5,z,hh,"pizarra",TECHO,.3)
             else:
@@ -182,11 +216,11 @@ def contrafuerte(M, y, giro=0):
     """Estribo doble con arbotantes (x hacia fuera), centrado en y."""
     S="sillar"
     with M.en(0,y,0,giro):
-        g=.6; M.caja(16.6,18.95,-g,g,0,13.5,S,P1,"bi"); M.caja(16.9,18.5,-g*.85,g*.85,13.5,18.2,S,P1); M.pinaculo(17.7,0,18.2,1.35,8,S,P2,True)
-        M.caja(12.2,13.7,-g*.8,g*.8,14,24.2,S,P1,"b"); M.pinaculo(12.95,0,24.2,1.15,6.6,S,P2,True)
-        M.caja(7.4,8.1,-g*.8,g*.8,19.8,31.5,S,P1,"bi"); M.torno(7.9,0,[(.75,31.5),(0,37)],4,S,P3,False)
-        for x0,za,x1,zb,e in ((17,16.8,13.4,20.6,.9),(12.6,22.6,8,28.8,1.1)):
-            n=2; l=[(x1+(x0-x1)*t,zb-e+(za-zb)*t-(1.9*(1-t)**2+.0)) for t in (i/n for i in range(n+1))]
+        g=.6; M.caja(16.6,18.95,-g,g,0,12.4,S,P1,"bi"); M.caja(16.9,18.5,-g*.85,g*.85,12.4,15.6,S,P1,"bi"); M.pinaculo(17.7,0,15.6,1.25,5,S,P2,True)
+        M.caja(12.2,13.7,-g*.8,g*.8,14.6,19.4,S,P1,"b"); M.pinaculo(12.95,0,19.4,1.25,4.4,S,P2)
+        M.caja(7.4,8.1,-g*.8,g*.8,19,29.2,S,P1,"bit"); M.pinaculo(8.0,0,29.2,.75,4.4,S,P3)
+        for x0,za,x1,zb,e in ((17,15.2,13.4,18.4,.8),(12.6,18.8,8,24,1.0)):
+            n=2; l=[(x1+(x0-x1)*t,zb-e+(za-zb)*t-(1.5*(1-t)**2+.0)) for t in (i/n for i in range(n+1))]
             M.muro(l+[(x0,za),(x1,zb)],y=-g*.55,mat=S,col=P3,canto=g*1.1,atras=True)
 def santa_teresita(M, L, h):
     """Nave de 47 x 21 m; fachada al suroeste (atrio hacia Robles)."""

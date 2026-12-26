@@ -212,22 +212,17 @@ def centauro(M, mat, col):
     for x,k in ((-.42,-.1),(-.3,.08)): t([(x,.66),(x+k,.36),(x+k*.4,.03)],[.08,.05,.04])
     t([(.18,.70),(.42,.62),(.40,.36)],[.07,.045,.035]); t([(.1,.68),(.16,.36),(.08,.03)],[.07,.045,.035]); t([(-.5,.78),(-.62,.6),(-.6,.35)],[.05,.06,.02],4)
 def cruz_papa(M, L, h):
-    H=26; org=(0,0,0,170); W1=c("#f3f2ee"); S="hormigon"; w=.85
-    with L.en(*org): L.torno(0,0,[(7,-2.2),(7,.6),(4,1.2),(0,1.2)],8,S,c("#b9b4aa"),False); L.cajac(0,0,1.2,1.7,1.7,H-1.2,"muro",W1); L.caja(-6,6,-w,w,17.2,18.9,"muro",W1,"")
+    """Proporciones medidas en una foto de frente: fuste blanco y fino que se abre al pie, y brazos de hormigon oscuro, de norte a sur. No esta en OpenStreetMap: el sitio sale de la foto (la silueta del Pichincha y el centro deportivo de enfrente)."""
+    H=26; org=(0,0,0,87.6); W1=c("#f3f2ee"); OS=c("#a2968a"); GR=c("#a09c96"); S="hormigon"; q=2**.5; Z0=.75
+    fu=[(1.98,Z0),(1.62,Z0+.45),(1.3,1.7),(1.08,2.4),(.92,3.2),(.76,4.4),(.67,6.9),(.56,10.5),(.41,17.5),(.31,23.1)]; al=[(.27,23.85),(.2,H)]
+    with L.en(*org): L.torno(0,0,[(4.55,-2.2),(4.55,Z0),(0,Z0)],8,S,GR,False); L.torno(0,0,[(r*q,z) for r,z in fu[::2]+[al[-1]]],4,"muro",W1,False); L.caja(-5.35,5.35,-.3,.3,23.15,23.8,S,OS,"")
     with M.en(*org):
-        for i in range(5): M.torno(0,0,[(8-i*.8,-2.2 if i==0 else i*.24-.02),(8-i*.8,i*.24+.22),(7.2-i*.8,i*.24+.22)],16,S,c("#b9b4aa") if i%2 else c("#a7a298"),False)
-        M.poligono(regular(0,0,4.8,16,11.25),1.18,S,c("#c3beb4"))
-        # fuste cruciforme que se afila, con aristas matadas
-        def barra(l0,l1,a,b,eje):
-            p=lambda t,r:[(t,u,v) if eje=="x" else (u,v,t) for u,v in ((-r,-r*.72),(-r*.72,-r),(r*.72,-r),(r,-r*.72),(r,r*.72),(r*.72,r),(-r*.72,r),(-r,r*.72))]
-            P=p(l0,a)+p(l1,b); f=[(k,(k+1)%8,8+(k+1)%8,8+k) for k in range(8)]; M.malla(P,f+[tuple(range(8))[::-1],tuple(range(8,16))],"muro",W1)
-        barra(1.18,H,1.15,.72,"z"); barra(-6.2,6.2,.78,.78,"x") if False else None
-        for s in (0,180):
-            with M.en(giro=s): barra(.4,6.2,.95,.66,"x") if False else M.malla([(.4,-.9,17.1),(.4,.9,17.1),(.4,.9,19),(.4,-.9,19),(6.3,-.62,17.45),(6.3,.62,17.45),(6.3,.62,18.65),(6.3,-.62,18.65)],[(0,1,5,4)[::-1],(3,2,6,7),(0,3,7,4)[::-1],(1,2,6,5),(4,5,6,7)],"muro",W1)
-        for y,g in ((-1,0),(1,180)):
-            with M.en(0,0,0,g): M.torno(0,0,[(1.55,1.18),(1.55,2.1),(1.25,2.4),(0,2.4)],8,S,c("#8d887e"),False); M.caja(-1.1,1.1,-1.75,-1.4,1.25,2.0,"metal",BRONCE)
-        for a in range(4): r=radians(45+90*a); M.cajac(6*cos(r),6*sin(r),.7,.35,.35,.35,"luz_foco",c("#e8e2d0"))
-    return dict(frente=260,colision=[regular(0,0,4.9,12)],vistas=[(30,8,1.05,None),(0,3,.6,(0,0,5))])
+        M.torno(0,0,[(4.55,-2.2),(4.55,Z0-.12),(4.67,Z0-.12),(4.67,Z0),(0,Z0)],8,"sillar",GR,False)
+        M.torno(0,0,[(r*q,z) for r,z in fu],4,"muro",W1,False); M.torno(0,0,[(.31*q,23.1),(.31*q,23.85),(al[0][0]*q,23.85),(al[1][0]*q,H),(0,H)],4,S,c("#b9b3a9"),False)
+        for s in (-1,1): M.malla([(s*.2,-.32,23.12),(s*.2,.32,23.12),(s*.2,.32,23.86),(s*.2,-.32,23.86),(s*5.35,-.24,23.2),(s*5.35,.24,23.2),(s*5.35,.24,23.78),(s*5.35,-.24,23.78)],[f if s<0 else f[::-1] for f in ((0,4,5,1),(3,2,6,7),(0,3,7,4),(1,5,6,2),(4,7,6,5))],S,OS)
+        for z in (4.4,6.9,10.5,14,17.5,20.5): r=next(a+(b-a)*(z-u)/(v-u) for (a,u),(b,v) in zip(fu,fu[1:]) if u<=z<=v)+.012; [M.cara([(x*r-y*r,y*r+x*r,z-.03),(x*r+y*r,y*r-x*r,z-.03),(x*r+y*r,y*r-x*r,z+.03),(x*r-y*r,y*r+x*r,z+.03)][::-1],S,c("#8d8a84")) for x,y in ((1,0),(0,1),(-1,0),(0,-1))]
+        for a in range(4): r=radians(45+90*a); M.cajac(3.3*cos(r),3.3*sin(r),Z0,.35,.35,.35,"luz_foco",c("#e8e2d0"))
+    return dict(frente=260,colision=[regular(0,0,4.7,8,22.5)],vistas=[(30,8,1.05,None),(0,3,.6,(0,0,5))])
 def observatorio(M, L, h):
     """Planta en cruz con torre octogonal central de cupula giratoria y torreones cilindricos en las esquinas."""
     org=(0,0,.5,-55); Y1=c("#e6bd5e"); Y2=c("#f6efdc"); CU=c("#b9c0c4"); zb=-3.2; F="muro"; hx,hy=13,8.5; HM=5.6; tor=[(sx*hx,sy*hy) for sx in(-1,1) for sy in(-1,1)]

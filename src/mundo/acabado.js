@@ -64,7 +64,7 @@ export function desgaste(m, clave) {
 
 /** Patina de los edificios emblematicos: chorreado bajo cornisas, zocalo sucio, manchas grandes y tablas claveteadas en las puertas.
  *  y: cota del suelo, alto: altura del edificio, relieve: fragmento GLSL para el mapa de normales comprimido. */
-const FUERZA = { muro: 1, sillar: .75, hormigon: 1, teja: .5, pizarra: .5, liso: .45, metal: .3, lod1: .5, cesped: 0 };
+const FUERZA = { muro: .6, sillar: .75, hormigon: 1, teja: .5, pizarra: .5, liso: .45, metal: .3, lod1: .5, cesped: 0 };
 export function patina(m, { y, alto, relieve = '' }) {
   const f = (FUERZA[m.name] ?? .5).toFixed(2), base = { value: new THREE.Vector2(y, alto) };
   m.onBeforeCompile = (h) => {
@@ -81,7 +81,7 @@ export function patina(m, { y, alto, relieve = '' }) {
         vec2 q=(fract(vec2(tb*.5+.25,um.y/.46+.25))-.5)*vec2(.42,.46); float cl=smoothstep(.036,.026,length(q)); c=mix(c,vec3(.17,.125,.065)*(1.+q.y*22.),cl*(1.-lod)); diffuseColor.rgb=c*oc; }` : ''}
       #endif
       if(!mad){ float ch=pla?0.:smoothstep(.50,.72,g2.y)*smoothstep(.38,.60,g1.x), zo=smoothstep(2.4,0.,ap+(g3.x-.5)*2.2); diffuseColor.rgb*=mix(1.,(.86+.28*g1.y)*(.92+.16*g3.y),${f}); diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.52,.46),clamp(.50*ch+.62*zo+.22*smoothstep(.52,.72,g3.z)*smoothstep(.45,.6,g1.z),0.,.85)*${f}); } }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float va=clamp((vPm.y-base.x)/base.y,0.,1.); totalEmissiveRadiance+=diffuseColor.rgb*mix(vec3(1.,.66,.3),vec3(1.,.86,.62),va)*noche*(1.05-.55*va)*(1.-.75*max(normalize(vNm).y,0.)); }');
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ float va=clamp((vPm.y-base.x)/base.y,0.,1.); totalEmissiveRadiance+=diffuseColor.rgb*mix(vec3(1.,.66,.3),vec3(1.,.86,.62),va)*noche*(${m.name === 'muro' ? '.62-.32*va' : '1.05-.55*va'})*(1.-.75*max(normalize(vNm).y,0.)); }`);
   };
   m.customProgramCacheKey = () => `patina${m.name}${relieve ? 1 : 0}`; return m;
 }

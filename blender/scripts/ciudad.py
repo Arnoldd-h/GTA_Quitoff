@@ -12,11 +12,21 @@ c=col("Calles"); malla("Calles asfalto",S["via_v"],S["via_f"],[mat("Asfalto",(.0
 TON=[(.72,.68,.6),(.8,.78,.74),(.62,.5,.36),(.74,.6,.42),(.55,.56,.58),(.7,.45,.32),(.66,.7,.68)]; M=[mat(f"Edificio {i+1}",t) for i,t in enumerate(TON)]; c=col("Edificios")
 for k in sorted(q[:-2] for q in S.files if q.startswith("edi_") and q.endswith("_v")):
     f=S[k+"_f"]; o=malla("Edificios "+k[4:].replace("_",", "),S[k+"_v"],f,M,c); o.data.shade_flat(); o.data.polygons.foreach_set("material_index",S[k+"_c"][f[:,0]].astype(np.int32))
+RELIEVE=dict(muro=.7,sillar=.6,teja=.9,pizarra=.8,hormigon=.7)      # el cesped va sin relieve
+def textura(m):
+    """Los GLB no llevan las imagenes por dentro: cada material dice en "tex" cual de las compartidas usa (ver pipeline/11_hitos.py)."""
+    N,U=m.node_tree.nodes,m.node_tree.links; b=N["Principled BSDF"]; q=b.inputs["Base Color"]; color=q.links[0].from_socket if q.links else None
+    def img(t,esp): i=N.new("ShaderNodeTexImage"); i.image=bpy.data.images.load(str(R/"public"/"assets"/"hitos"/f"{m['tex']}_{t}.jpg"),check_existing=True); i.image.colorspace_settings.name=esp; return i.outputs["Color"]
+    x=N.new("ShaderNodeMix"); x.data_type="RGBA"; x.blend_type="MULTIPLY"; x.inputs[0].default_value=1; U.new(img("c","sRGB"),x.inputs[6])
+    if color: U.new(color,x.inputs[7])
+    else: x.inputs[7].default_value=q.default_value
+    U.new(x.outputs[2],q)
+    if m["tex"] in RELIEVE: n=N.new("ShaderNodeNormalMap"); n.uv_map="UVMap"; n.inputs["Strength"].default_value=RELIEVE[m["tex"]]; U.new(img("n","Non-Color"),n.inputs["Color"]); U.new(n.outputs["Normal"],b.inputs["Normal"])
 c=col("Lugares emblemáticos")
 for h in json.loads(str(S["hitos"])):
     g=R/"public"/"assets"/"modelos"/"hitos"/(h["k"]+".glb")
     if not g.exists(): print("falta",h["k"]); continue
-    a=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(g)); nu=[o for o in bpy.data.objects if o not in a]; s=col(h["n"],c); e=bpy.data.objects.new(h["n"],None); s.objects.link(e); e.empty_display_size=20; e.location=(h["x"],-h["z"],h["y"])
+    a=set(bpy.data.objects); am=set(bpy.data.materials); bpy.ops.import_scene.gltf(filepath=str(g)); [textura(m) for m in bpy.data.materials if m not in am and "tex" in m]; nu=[o for o in bpy.data.objects if o not in a]; s=col(h["n"],c); e=bpy.data.objects.new(h["n"],None); s.objects.link(e); e.empty_display_size=20; e.location=(h["x"],-h["z"],h["y"])
     for o in nu:
         for q in list(o.users_collection): q.objects.unlink(o)
         s.objects.link(o)
@@ -31,7 +41,11 @@ for a in ("BLENDER_EEVEE","BLENDER_EEVEE_NEXT"):
     try: esc.render.engine=a; break
     except TypeError: pass
 esc.render.resolution_x,esc.render.resolution_y=1280,720; esc.view_settings.view_transform="AgX"; esc.view_settings.look="AgX - Medium High Contrast"
-bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=str(R/"blender"/"out"/"quito_ciudad.blend"),compress=True); print("OBJETOS",len(bpy.data.objects))
+bpy.ops.file.pack_all()
+for i in bpy.data.images:      # rutas relativas: el archivo no debe guardar las carpetas de este equipo
+    p="//../../public/assets/hitos/"+Path(i.filepath_raw.replace("\\","/")).name
+    for x in [i,*i.packed_files]: k="filepath_raw" if x is i else "filepath"; setattr(x,k,"_"*1000); setattr(x,k,p)
+bpy.ops.wm.save_as_mainfile(filepath=str(R/"blender"/"out"/"quito_ciudad.blend"),compress=True); print("OBJETOS",len(bpy.data.objects))
 import sys
 if "--foto" in sys.argv:
     for o in [q for q in bpy.data.objects if q.type=="CAMERA"]: esc.camera=o; esc.render.filepath=str(R/"blender"/"out"/("vista_"+o.name.split()[-1]+".png")); bpy.ops.render.render(write_still=True)

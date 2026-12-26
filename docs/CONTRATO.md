@@ -49,7 +49,7 @@ Vegetación: segundo mapa UV `viento`, `u` = 0 en la base y 1 en las puntas.
 `modelos/mobiliario/mobiliario.json`: por tipo `{alto, radio_colision, rompible: bool, tris, luz:[x,y,z]|null}` en ejes del juego.
 
 ## Hitos: `modelos/hitos/<clave>.glb` (claves de `datos/hitos.json`)
-- Nodo `lod0` (25.000 triángulos y 6 materiales como mucho) y nodo `lod1` (800 triángulos, 1 material con color por vértice) para verlo desde lejos.
+- Nodo `lod0` (25.000 triángulos, 28.000 en la Basílica, y 6 materiales como mucho) y nodo `lod1` (800 triángulos, 1 material con color por vértice) para verlo desde lejos.
 - El terreno bajo la huella tiene pendiente (`suelo_min`..`suelo_max`): el zócalo baja 1.5 m por debajo de `suelo_min`.
 - Materiales que brillan de noche: nombre que empieza por `luz_` (ventanas, focos). Vidrio: `vidrio`.
 - `modelos/hitos/hitos_info.json`: por clave `{alto, tris, tris_lod1, colision:[[x,z,x,z,...],...]}`, polígonos en metros relativos al origen y ejes del juego (z = sur).
