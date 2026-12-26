@@ -1,6 +1,6 @@
 # Fotos de esta carpeta
 
-Vienen de Wikimedia Commons. Se redujeron de tamaño; no se cambió nada más. Cada una conserva su licencia, que no es la del resto del proyecto. La foto de la portada de la página (`../portada/foto.webp`) es un recorte de `c_venezuela`.
+Vienen de Wikimedia Commons. Se redujeron de tamaño; no se cambió nada más. Cada una conserva su licencia, que no es la del resto del proyecto. La foto de la portada de la página (`../portada/foto.webp`) es un recorte de `c_venezuela`. Las cuatro tarjetas del README (`../../readme/`) juntan media foto y media vista del juego: usan `teatro_sucre`, `asamblea`, `santo_domingo` y `estadio`, y cada una lleva la misma licencia que su foto.
 
 | Archivo | Autor | Licencia | Original |
 |---|---|---|---|
