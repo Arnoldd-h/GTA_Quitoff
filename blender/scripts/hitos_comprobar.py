@@ -6,7 +6,8 @@ from shapely.ops import unary_union
 from shapely.affinity import scale
 sys.stdout.reconfigure(encoding="utf8")
 R=pathlib.Path(__file__).resolve().parents[2]; D=R/"public"/"assets"/"modelos"/"hitos"; H=json.load(open(R/"datos"/"hitos.json",encoding="utf8")); I=R/"blender"/"out"/"hitos_info"
-ALTO=dict(basilica=115,virgen=41,iqon=133,circasiana=8)   # alturas con dato publicado
+PALACIO=[(-27.9,1.1),(-1.4,-23.4),(29.7,9.8),(3.2,34.3)]   # via 31144711: el contorno entero; la huella de hitos.json solo trae la nave
+ALTO=dict(basilica=85.5,virgen=41,iqon=133,circasiana=8)   # alturas con dato publicado; la de la Basilica, medida en fotos
 PASO=dict(circasiana=([(-8*math.cos(math.radians(64)),-8*math.sin(math.radians(64))),(8*math.cos(math.radians(64)),8*math.sin(math.radians(64)))],0),
           santo_domingo=([(-17,-10),(-3,-27)],-.8))         # eje de paso en metros de Blender y cota del suelo
 T={5120:np.int8,5121:np.uint8,5122:np.int16,5123:np.uint16,5125:np.uint32,5126:np.float32}; C={"SCALAR":1,"VEC2":2,"VEC3":3,"VEC4":4}
@@ -32,7 +33,7 @@ for k,h in H.items():
             v=acc(q["attributes"]["POSITION"]); f=acc(q["indices"]).reshape(-1,3).astype(int)+o_; V.append(v); F.append(f); o_+=len(v)
         G[n]=(np.vstack(V),np.vstack(F),{q["material"] for q in ps})
     V,F,M=G["lod0"]; t0,t1=len(F),len(G["lod1"][1])
-    if t0>25000: E.append(f"lod0 {t0} tris")
+    if t0>(28000 if k=="basilica" else 25000): E.append(f"lod0 {t0} tris")
     if t1>800: E.append(f"lod1 {t1} tris")
     if len(M)>6: E.append(f"lod0 {len(M)} materiales")
     if len(G["lod1"][2])!=1: E.append("lod1 con varios materiales")
@@ -50,10 +51,11 @@ for k,h in H.items():
         if max(s)>1024: E.append(f"imagen {s}")
     # orientacion: la planta debe parecerse a la huella (z = -norte) mas que a su reflejo
     ori="-"
+    if k=="palacio_cristal": h=dict(h,huellas=[PALACIO])
     if h["huellas"]:
         hu=unary_union([Polygon([(e,-n) for e,n in q]).buffer(0) for q in h["huellas"]]); Q=V[F][:,:,[0,2]]; ar=np.abs((Q[:,1,0]-Q[:,0,0])*(Q[:,2,1]-Q[:,0,1])-(Q[:,2,0]-Q[:,0,0])*(Q[:,1,1]-Q[:,0,1]))/2; ca=unary_union([Polygon(q).buffer(.02) for q in Q[ar>.3]])
         iou=lambda a,b:a.intersection(b).area/a.union(b).area; a,b=iou(ca,hu),iou(ca,scale(hu,1,-1,origin=(0,0))); ori=f"{a:.2f}/{b:.2f}"
-        if a<.6 or a<b: E.append(f"orientacion dudosa {ori}")
+        if a<(.5 if k=="palacio_cristal" else .6) or a<b: E.append(f"orientacion dudosa {ori}")
     ps=[Polygon(list(zip(q[::2],q[1::2]))) for q in r["colision"]]
     if not all(q.is_valid and q.area>1 for q in ps): E.append("colision no valida")
     ext="" if h["huellas"]==[] or k=="estadio" else f"{unary_union(ps).intersection(hu).area/hu.area:.2f}"

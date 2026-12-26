@@ -212,14 +212,14 @@ class Malla:
         for a,b in ((x0,1),(x1,-1)):
             l=[(a,z),(a+b*e*2.6,z),(m,z+h-e*1.2),(m,z+h)]; l=l if b>0 else l[::-1]
             s.muro(l,y=y0,mat=mat,col=col,canto=y1-y0)
-    def gablete(s, x0,x1,z,h,y,canto,mat,col,huecos=(),cor=.35,frondas=0,cruz=0,atras=False):
-        """Hastial gotico con albardilla."""
+    def gablete(s, x0,x1,z,h,y,canto,mat,col,huecos=(),cor=.35,frondas=0,cruz=0,atras=False,pico=.15):
+        """Hastial gotico con albardilla. pico=0: frondas acabadas en punta, con la mitad de triangulos."""
         m=(x0+x1)/2; s.muro([(x0,z),(x1,z),(m,z+h)],huecos,y,mat,col)
         L=hypot(m-x0,h); w=cor*L/(m-x0)
         for l in ([(x0-cor*.6,z),(x0+cor*.4,z),(m,z+h-w*.4),(m,z+h+w*.8)],[(m,z+h+w*.8),(m,z+h-w*.4),(x1-cor*.4,z),(x1+cor*.6,z)]): s.muro(l,y=y-cor*.8,mat=mat,col=col,canto=canto+cor*.8,atras=atras)
         for i in range(1,frondas+1):
             q=i/(frondas+1)
-            for sg in (-1,1): s.torno(m+sg*(m-x0)*(1-q),y,[(cor*.7,z+h*q+w*.4),(cor*.15,z+h*q+w*.4+cor*1.8)],4,mat,col,False)
+            for sg in (-1,1): s.torno(m+sg*(m-x0)*(1-q),y,[(cor*.7,z+h*q+w*.4),(cor*pico,z+h*q+w*.4+cor*1.8)],4,mat,col,False)
         if cruz: s.cruz(m,y+canto*.3,z+h+w*.7,cruz,mat,col)
     def dos_aguas(s, x0,x1,y0,y1,z,h,mat,col,alero=.4,grueso=.18,testero=None,tmat="muro"):
         """Cubierta a dos aguas con cumbrera a lo largo de y."""

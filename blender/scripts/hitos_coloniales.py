@@ -357,7 +357,7 @@ def santo_domingo(M, L, h):
     return dict(frente=143,colision=[mundo(org,l) for l in (rect(-X,X,-.3,Y),[(x0,ya),(a-hw,ya),(b-hw,yb),(x0,yb)],[(a+hw,ya),(xd,ya),(x1,yd),(x1,yb),(b+hw,yb)])],vistas=[(28,16,1,None),(0,4,.5,mundo(org,[(0,0)])[0]+(11,)),(-62,20,1,None),(-20,6,.34,mundo(org,[(30,26)])[0]+(4,))])
 # ------------------------------------------------------------------ Teatro Sucre
 def teatro_sucre(M, L, h):
-    F=1.0; zb=h["suelo_min"]-1.5-F; org=(15.85,16.75,F,139.7); B=c("#f6f3ea"); B2=c("#e9e2d2"); PZ=c("#6c7477"); a=13.2; Z1=5.8; Z2=13.4; hx=27.4
+    F=1.0; zb=h["suelo_min"]-1.5-F; org=(15.85,16.75,F,139.7); B=c("#f7f5ef"); B2=c("#f2efe7"); PZ=c("#6c7477"); a=13.2; Z1=5.8; Z2=13.4; hx=27.4
     cola=[(-28,.6),(hx,.6),(39.6,34.1),(26.8,39.2),(20.2,42),(-15.3,43),(-28,43)]
     with L.en(*org):
         L.moldura(cola,[(0,zb),(0,9.6)],MU,B2); L.poligono(cola,9.6,"pizarra",PZ); L.caja(-a,a,-1.2,30,zb,14.8,MU,B); L.dos_aguas(-a,a,-1.2,30,14.8,4.2,"pizarra",PZ,.5,.4,B); L.caja(-a,a,26,40,9,20,MU,B2); L.poligono(rect(-a,a,26,40),20.05,"pizarra",PZ)

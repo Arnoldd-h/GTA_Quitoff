@@ -6,7 +6,7 @@ t0=time.time(); T=Terreno(); P=pickle.load(open(D/"prep.pkl","rb")); V=P["vias"]
 JER={"trunk","primary","secondary","tertiary"}; clase=lambda v: v["c"].replace("_link","")
 AV=V; ls=[LineString(v["p"]) for v in AV]; RT=STRtree(ls); an=np.array([v["a"]/2 for v in AV])
 ED=np.array([b[1] for b in P["edif"]]+P["hitos"],object); ET=STRtree(ED)
-TIPOS=["arbol_urbano","eucalipto","palmera","cipres","arupo","arbusto","agave","farola","farol_colonial","poste_electrico","semaforo_brazo","semaforo_poste","senal_pare","senal_ceda","senal_una_via_d","senal_una_via_i","senal_no_estacionar","senal_no_entre","senal_50","senal_30","senal_peatones","senal_escolar","senal_curva","senal_radar","parada_bus","parada_trole","metro_boca","banca","basurero","contenedor_basura","hidrante","bolardo","kiosco","puesto_comida","valla_publicitaria","bicicletas","pileta","buzon","cabina","senal_guia","parada_trole_c"]   # el juego guarda el numero: solo anadir al final
+TIPOS=["arbol_urbano","eucalipto","palmera","cipres","arupo","arbusto","agave","farola","farol_colonial","poste_electrico","semaforo_brazo","semaforo_poste","senal_pare","senal_ceda","senal_una_via_d","senal_una_via_i","senal_no_estacionar","senal_no_entre","senal_50","senal_30","senal_peatones","senal_escolar","senal_curva","senal_radar","parada_bus","parada_trole","metro_boca","banca","basurero","contenedor_basura","hidrante","bolardo","kiosco","puesto_comida","valla_publicitaria","bicicletas","pileta","buzon","cabina","senal_guia","parada_trole_c","seto"]   # el juego guarda el numero: solo anadir al final
 ID={t:i for i,t in enumerate(TIPOS)}; O=[]   # tipo,x,z,rot,esc,extra
 def centro(x,z): return -2450<x<-950 and 1450<z<2800
 def libre(pts,mr=.25,me=.35):

@@ -20,7 +20,7 @@ for v in V:
         tr.append(LineString(p[i:j+1])); cap.append(k); an.append(v["a"]/2); ac.append(v["ac"]); i=j
 cap=np.array(cap);an=np.array(an);ac=np.array(ac); RT=STRtree(tr); tr=np.array(tr,object)
 ED=np.array([b[1] for b in P["edif"]]+P["hitos"],object); ET=STRtree(ED)
-ZN=["agua","cancha","plaza","cesped","bosque"]; ZP=[(k,g) for k in ZN for g in P["zonas"].get(k,[])]; ZT=STRtree([g for _,g in ZP])
+ZN=["agua","cancha","plaza","piedra","jardin","cesped","bosque"]; ZP=[(k,g) for k in ZN for g in P["zonas"].get(k,[])]; ZT=STRtree([g for _,g in ZP])
 def deportes():
     """Canchas duras en verde (9) o ladrillo (13); las pistas de atletismo, solo el anillo; dentro de ellas y en las canchas grandes, cesped."""
     eo,no=osm("otros"); S={5:[],9:[],13:[]}
@@ -67,21 +67,21 @@ def tesela(ix,iz):
     else: R=VAC
     ya=U([R,L[3]]); z={k:[] for k in ZN}
     for i in ZT.query(bg,"intersects"): z[ZP[i][0]].append(ZP[i][1])
-    z={k:U(g) if g else VAC for k,g in z.items()}; verde=U([z["cesped"],z["bosque"]])
+    z={k:U(g) if g else VAC for k,g in z.items()}; verde=U([z["cesped"],z["bosque"],z["jardin"]])
     pq=PT.query(bg,"intersects")
     pl=[PG[i].buffer(3 if PI[i]["c"]=="pedestrian" else 1.2,cap_style="flat") for i in pq if PI[i]["c"] in("pedestrian","steps") and not PI[i]["tun"]]
     cm=[PG[i].buffer(1.1) for i in pq if PI[i]["c"] in("footway","path","cycleway") and PI[i]["niv"]==0]
     def pon(k,g):
         nonlocal ya
         g=g.intersection(bg).difference(ya); L[k]=U([L[k],g]); ya=U([ya,g])
-    pon(7,U([z["plaza"]]+pl)); 
+    pon(7,U([z["plaza"],z["piedra"]]+pl)); 
     if cm: pon(7,U(cm).intersection(verde))
     pon(10,z["agua"])
     cub=[]
     for k in(13,9,5):
         h_=DEP[k][0][DEP[k][1].query(bg,"intersects")]
         if len(h_): cub.append(U(h_)); pon(k,cub[-1])
-    pon(9,z["cancha"].difference(U(cub).buffer(6)) if cub else z["cancha"]); pon(5,z["cesped"]); pon(6,z["bosque"])
+    pon(9,z["cancha"].difference(U(cub).buffer(6)) if cub else z["cancha"]); pon(5,U([z["cesped"],z["jardin"]])); pon(6,z["bosque"])
     e=ED[ET.query(bg.buffer(16),"intersects")]; urb=cerrar(U(shapely.buffer(e,9,quad_segs=2)),7).simplify(.6) if len(e) else VAC
     pon(4,urb); pon(6,bg)
     qt=QTr.query(bg,"intersects"); hoyo=U(QT[qt]) if len(qt) else None
