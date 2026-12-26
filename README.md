@@ -17,6 +17,10 @@ Quito para recorrer en auto o a pie, en el navegador y a escala real: del Paneci
 
 El juego ya viene compilado: no hace falta instalar nada más ni tener internet mientras juegas.
 
+## Cómo se hizo
+
+**[Ver la página](https://arnoldd-h.github.io/GTA_Quitoff/)**: 25 fotos reales de Quito junto a la misma vista en el juego, y la ciudad armada capa por capa. En tu copia del proyecto es [docs/index.html](docs/index.html).
+
 ## Guía completa
 
 En [LEEME.md](LEEME.md) están los controles, qué partes de la ciudad son reales y cuáles estimadas, para qué sirve cada carpeta y cómo cambiar la ciudad o las texturas.
@@ -28,3 +32,4 @@ En [LEEME.md](LEEME.md) están los controles, qué partes de la ciudad son reale
 - Relieve: AWS Terrain Tiles / SRTM.
 - Texturas: ambientCG, CC0.
 - Motor gráfico: Three.js, licencia MIT.
+- Fotos de `docs/`: Wikimedia Commons, cada una con su licencia ([lista](docs/pagina/foto/LICENCIAS.md)).

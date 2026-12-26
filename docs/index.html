@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="es-EC">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quito, así se hizo</title>
+  <meta name="description" content="25 fotos reales de Quito junto a la misma vista en el juego, y cómo se construyó la ciudad: calles, casas y monumentos para recorrer en auto en el navegador.">
+  <meta name="theme-color" content="#123c8c">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23123c8c'/%3E%3Cpath d='M4 23l6-9 4 5 5-11 9 15z' fill='%23ffc61a'/%3E%3C/svg%3E">
+  <script>
+    // Antes de pintar nada: de día o de noche, según la hora de Quito o lo último que se eligió.
+    (() => {
+      const h = (new Date().getUTCHours() + 19) % 24 + new Date().getUTCMinutes() / 60;
+      let luz = h >= 6.1 && h < 18.4 ? 'dia' : 'noche';
+      try { luz = localStorage.getItem('quito-luz') || luz; } catch { /* sin almacenamiento */ }
+      document.documentElement.dataset.luz = luz;
+      document.documentElement.classList.add('js');
+      // La letra del título se pide cuanto antes. Al abrir el archivo desde el disco no hace falta.
+      if (location.protocol !== 'file:') document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', href: 'pagina/letras/fraunces-900.woff2', as: 'font', type: 'font/woff2', crossOrigin: '' }));
+    })();
+  </script>
+  <link rel="stylesheet" href="pagina/estilo.css">
+  <script src="pagina/pagina.js" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#foto-y-juego">Ir a las comparaciones</a>
+
+  <svg class="dibujos" aria-hidden="true">
+    <symbol id="taxi" viewBox="0 0 92 42">
+      <g class="chasis" stroke="#081d4a" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="35.5" y="2" width="19" height="7" rx="1.8" fill="#f7f8f3"/>
+        <path d="M4.4 31.8C3.2 27.4 3.5 22.8 6 20.8c4-2 9-2.3 13.6-2.7l8-7.6c1.6-1.5 3.2-2 5.5-2h20c2.6 0 4.4.7 6.2 2.3l8.8 7.6c7 .7 14 1.9 18 4.2 2.6 1.8 2.8 5.8 1.8 9.5L86 33.4H6.4z" fill="#ffc61a"/>
+        <path d="M25.6 18.2l5.8-5.6c.8-.7 1.6-1 2.6-1h7.2v6.6zM45.2 18.2v-6.6h7.4c1.4 0 2.4.4 3.4 1.3l5.8 5.3z" fill="#b9cdf3"/>
+        <path d="M43.2 18.6v12.8M48.4 22.6h4M5 24.6h3.4M84 25h3.6" fill="none" stroke-width="1.9"/>
+        <g class="rueda"><circle cx="23.4" cy="33.4" r="7" fill="#081d4a"/><circle cx="23.4" cy="33.4" r="3" fill="#f7f8f3" stroke="none"/><path d="M23.4 30.4v6" stroke-width="1.6"/></g>
+        <g class="rueda"><circle cx="70" cy="33.4" r="7" fill="#081d4a"/><circle cx="70" cy="33.4" r="3" fill="#f7f8f3" stroke="none"/><path d="M70 30.4v6" stroke-width="1.6"/></g>
+      </g>
+    </symbol>
+    <symbol id="trole" viewBox="0 0 136 50">
+      <g stroke="var(--tinta)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M42 12.6L7 1.6M48 12.6L15 .8" fill="none" stroke-width="1.8"/>
+        <path d="M61 16h10v21H61z" fill="#081d4a"/>
+        <path d="M7 13h51c2.2 0 3.6 1.2 3.6 3.4v22.8H7c-2.4 0-4-1.4-4-3.8V17c0-2.6 1.6-4 4-4z" fill="#123c8c"/>
+        <path d="M73 13h50.4c3 0 5 1.4 5.8 4.2l3.2 11.4c.4 1.4.6 2.6.6 4v3c0 2.4-1.2 3.6-3.6 3.6H70.4V16c0-2 .8-3 2.6-3z" fill="#123c8c"/>
+        <path d="M3 31.4h58.4M70.4 31.4h62" stroke="#ffc61a" stroke-width="3" stroke-linecap="butt"/>
+        <path d="M8.4 17.6h13v9.6h-13zM25 17.6h13v9.6H25zM41.6 17.6h13v9.6h-13zM76 17.6h12.4v9.6H76zM92 17.6h12.4v9.6H92zM108 17.6h15.6l3 9.6H108z" fill="#b9cdf3" stroke-width="1.5"/>
+        <circle cx="19" cy="40" r="6" fill="#081d4a"/><circle cx="19" cy="40" r="1.9" fill="#f7f8f3" stroke="none"/>
+        <circle cx="50" cy="40" r="6" fill="#081d4a"/><circle cx="50" cy="40" r="1.9" fill="#f7f8f3" stroke="none"/>
+        <circle cx="112" cy="40" r="6" fill="#081d4a"/><circle cx="112" cy="40" r="1.9" fill="#f7f8f3" stroke="none"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <div class="barra">
+    <a class="placa" href="https://github.com/Arnoldd-h/GTA_Quitoff">GTA_Quitoff</a>
+    <div class="lado">
+      <span class="reloj"><span class="ciudad">Quito</span> <span><span class="hm"></span><span class="seg"></span></span></span>
+      <button class="boton luz" type="button">Hacer de noche</button>
+    </div>
+  </div>
+
+  <main>
+    <div class="portada">
+      <div class="centro">
+        <svg class="astro" viewBox="0 0 58 58" aria-hidden="true">
+          <g class="sol" fill="currentColor"><circle cx="29" cy="29" r="12.5"/><path d="M27.4 2.6h3.4l-.7 9.6h-2zM27.6 45.8h2.2l1 9.8h-3.4zM2.4 30.8l.2-3.4 9.7.7-.1 2.1zM45.8 28h9.8v3.2l-9.8-.9zM9 11.6l2.4-2.5 6.4 7.2-1.5 1.5zM41.4 40.2l7.4 6.3-2.4 2.4-6.4-7.3zM46.6 9l2.4 2.6-7.4 6.2-1.4-1.4zM16.4 40.4l1.5 1.4-6.4 7.4-2.4-2.5z"/></g>
+          <path class="luna" fill="currentColor" d="M37.6 7.4C27.2 9.2 20 17.6 20.4 28c.4 11.200 9 19.400 20.200 19.600-3.600 3-8 4.600-12.800 4.600C15 52.200 5.800 42.400 6 29.600 6.200 17 15.800 7 28 6.200c3.400-.2 6.600.2 9.600 1.200z"/>
+        </svg>
+        <h1>Quito</h1>
+        <div class="montes">
+          <svg viewBox="0 0 700 54" aria-hidden="true"><path pathLength="1" d="M0 37.8 L4.9 39.3 L9.7 40.1 L14.6 40.4 L19.4 41.4 L24.3 42.5 L29.2 44 L34 44.9 L38.9 43 L43.8 39.2 L48.6 34.9 L53.5 30.6 L58.3 27.1 L63.2 24.7 L68.1 23 L72.9 22.5 L77.8 23.6 L82.6 26.6 L87.5 28.5 L92.4 30 L97.2 32.8 L102.1 35.9 L106.9 36.6 L111.8 35.6 L116.7 35.7 L121.5 35.4 L126.4 31.4 L131.2 26.6 L136.1 24.4 L141 25 L145.8 23.2 L150.7 20.9 L155.6 19 L160.4 17 L165.3 14.4 L170.1 12.3 L175 11.1 L179.9 10.6 L184.7 10.4 L189.6 10.2 L194.4 10.2 L199.3 10.7 L204.2 12.8 L209 13.9 L213.9 14.1 L218.8 13.2 L223.6 12.8 L228.5 12.5 L233.3 11.4 L238.2 10.5 L243.1 9.8 L247.9 9 L252.8 8.1 L257.6 7.3 L262.5 6.3 L267.4 5.6 L272.2 4.9 L277.1 4 L281.9 4.5 L286.8 7.4 L291.7 9.1 L296.5 10.2 L301.4 11.8 L306.2 13.7 L311.1 15.6 L316 16.8 L320.8 17 L325.7 17.8 L330.6 20.1 L335.4 21 L340.3 21.9 L345.1 22.7 L350 23.6 L354.9 24.6 L359.7 25.6 L364.6 26.6 L369.4 27.6 L374.3 28.6 L379.2 29.4 L384 30.2 L388.9 31.2 L393.8 32.4 L398.6 33.6 L403.5 34.7 L408.3 35.7 L413.2 36.9 L418.1 38.4 L422.9 40.2 L427.8 42 L432.6 43.7 L437.5 45.1 L442.4 45.2 L447.2 44.7 L452.1 44.4 L456.9 44.2 L461.8 45.1 L466.7 47.6 L471.5 48 L476.4 47.9 L481.2 48 L486.1 47.6 L491 46 L495.8 44.7 L500.7 43.2 L505.6 41.6 L510.4 40.1 L515.3 38.9 L520.1 38.5 L525 38.5 L529.9 38.2 L534.7 37.5 L539.6 37.4 L544.4 37.3 L549.3 37.3 L554.2 37.4 L559 37.8 L563.9 38.4 L568.8 38.6 L573.6 39 L578.5 39.8 L583.3 40.1 L588.2 39.9 L593.1 39.3 L597.9 38.3 L602.8 37.7 L607.6 36.8 L612.5 35.9 L617.4 35 L622.2 35 L627.1 35.7 L631.9 36.4 L636.8 36.8 L641.7 36.2 L646.5 35.3 L651.4 34.8 L656.2 35.4 L661.1 35.7 L666 36.3 L670.8 36.7 L675.7 36.5 L680.6 36.9 L685.4 36.9 L690.3 36.8 L695.1 37.1 L700 37.8"/></svg>
+          <span style="left: 10.3%">El Panecillo</span><span style="left: 38.3%">El Pichincha</span><span style="left: 76.9%">El Itchimbía</span>
+        </div>
+        <p class="lema">La ciudad real y la del juego, vistas desde el mismo sitio.</p>
+        <ul class="temas">
+          <li><a href="#foto-y-juego">la foto y el juego</a></li>
+          <li><a href="#como-se-hizo">cómo se hizo</a></li>
+          <li><a href="#para-jugar"><span class="marcado">para jugar</span></a></li>
+        </ul>
+      </div>
+
+      <div class="dos">
+        <figure class="suelto papel polaroid p-foto">
+          <span class="cinta" style="--c: 5deg"></span>
+          <div class="foto"><img src="pagina/portada/foto.webp" width="640" height="800" alt="Foto de la calle Venezuela, con las dos torres de la Basílica al fondo." fetchpriority="high"></div>
+          <figcaption>la calle de verdad<small>Foto: <a href="https://commons.wikimedia.org/wiki/File:Calle_Venezuela_Quito_Ecuador_1508.jpg">Arabsalam</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a>, recortada</small></figcaption>
+        </figure>
+        <figure class="suelto papel polaroid p-juego">
+          <span class="cinta" style="--c: -4deg"></span>
+          <div class="foto"><img src="pagina/portada/juego-dia.webp" width="640" height="800" alt="La misma calle en el juego, con un taxi adelante." fetchpriority="high"><img class="de-noche" src="pagina/portada/juego-noche.webp" width="640" height="800" alt=""></div>
+          <figcaption>la calle del juego</figcaption>
+        </figure>
+      </div>
+      <div class="suelto nota am n-calles">unos 630 km de calles para manejar</div>
+      <div class="suelto nota n-casas">casi 77.000 edificios</div>
+      <p class="pista mano" aria-hidden="true">puedes mover estos papeles <svg viewBox="0 0 62 40"><path d="M3 34C22 38 44 28 55 7M44 11L56 4l3 14"/></svg></p>
+    </div>
+
+    <section id="foto-y-juego">
+      <header class="cabeza" style="--r: var(--rojo)">
+        <p class="mano">mueve el taxi,</p>
+        <div class="titulo">
+          <h2>la foto y el juego</h2>
+          <svg class="subraya" viewBox="0 0 330 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9C48 3 96 3 150 6S270 10 327 4"/></svg>
+        </div>
+        <p>A la izquierda del taxi está la foto; a la derecha, el juego. La cámara del juego se puso donde estaba la persona que tomó cada foto, mirando hacia el mismo lado.</p>
+        <div class="modo" role="group" aria-label="Cómo comparar las imágenes">
+          <button type="button" data-modo="taxi" aria-pressed="true">Con el taxi</button><button type="button" data-modo="lado" aria-pressed="false">Lado a lado</button>
+        </div>
+      </header>
+      <div class="pares">
+        <figure class="par ancha" id="c_panecillo" style="--r: 1.6148; --g: -0.5deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Quito desde el Panecillo">
+              <div class="cuadro foto"><img src="pagina/foto/c_panecillo-800.webp" srcset="pagina/foto/c_panecillo-800.webp 800w, pagina/foto/c_panecillo-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="991" alt="Foto: El Centro Histórico desde la loma del Panecillo, con las torres de la Basílica y los edificios del norte al fondo." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/c_panecillo-800.webp" srcset="pagina/juego/c_panecillo-800.webp 800w, pagina/juego/c_panecillo-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="991" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 1: ver en el mapa">1</a> <span class="placa">Quito desde el Panecillo</span></h3>
+              <p class="mano">Las tres calles rectas y la Basílica caen en el mismo sitio. En el juego, los tejados son más rojos y más parecidos entre sí.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Quito_as_from_panecillo_Basilica.jpg">Cayambe</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="license">CC BY-SA 3.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="c_venezuela" style="--r: 1.3196; --g: -1deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Calle Venezuela" data-x="62">
+              <div class="cuadro foto"><img src="pagina/foto/c_venezuela-800.webp" srcset="pagina/foto/c_venezuela-800.webp 800w, pagina/foto/c_venezuela-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1212" alt="Foto: Calle Venezuela con gente y autos, y las dos torres de la Basílica al fondo." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/c_venezuela-800.webp" srcset="pagina/juego/c_venezuela-800.webp 800w, pagina/juego/c_venezuela-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1212" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 2: ver en el mapa">2</a> <span class="placa">Calle Venezuela</span></h3>
+              <p class="mano">La calle baja y vuelve a subir hasta la Basílica, igual que en la foto. Las fachadas son otras: el juego no copia casa por casa.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Calle_Venezuela_Quito_Ecuador_1508.jpg">Arabsalam</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="c_octubre" style="--r: 1.3675; --g: 0.8deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="vista" data-nombre="Avenida 12 de Octubre">
+              <div class="cuadro foto"><img src="pagina/foto/c_octubre-800.webp" srcset="pagina/foto/c_octubre-800.webp 800w, pagina/foto/c_octubre-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1170" alt="Foto: Avenida 12 de Octubre desde un puente, con casas a la izquierda, taxis y la cúpula de la Casa de la Cultura al fondo." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/c_octubre-800.webp" srcset="pagina/juego/c_octubre-800.webp 800w, pagina/juego/c_octubre-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1170" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 3: ver en el mapa">3</a> <span class="placa">Avenida 12 de Octubre</span></h3>
+              <p class="mano">Las casas a la izquierda, la avenida abierta y la cúpula de la Casa de la Cultura al fondo. Falta la barrera que separa los carriles.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Quito_Avenida_12_de_Octubre_seen_from_the_bridge_to_the_northeast.jpg">Ymblanter</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par alta" id="c_esmeraldas" style="--r: 0.6667; --g: 0.9deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="vista" data-nombre="Calle Esmeraldas">
+              <div class="cuadro foto"><img src="pagina/foto/c_esmeraldas-640.webp" srcset="pagina/foto/c_esmeraldas-640.webp 640w, pagina/foto/c_esmeraldas-1200.webp 1200w" sizes="(min-width: 900px) 400px, calc(100vw - 54px)" width="1200" height="1800" alt="Foto: Calle Esmeraldas en bajada, con casas antiguas y una ladera llena de casas al frente." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/c_esmeraldas-640.webp" srcset="pagina/juego/c_esmeraldas-640.webp 640w, pagina/juego/c_esmeraldas-1200.webp 1200w" sizes="(min-width: 900px) 400px, calc(100vw - 54px)" width="1200" height="1800" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 4: ver en el mapa">4</a> <span class="placa">Calle Esmeraldas</span></h3>
+              <p class="mano">La misma bajada, con la ladera llena de casas al frente. Las de la foto son coloniales; en el juego salieron de bloque y cemento.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Quito_Calle_Esmeraldas_seen_from_Calle_Los_R%C3%ADos_to_the_west.jpg">Ymblanter</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par alta" id="c_trole" style="--r: 0.7143; --g: -1.1deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Parada Plaza del Teatro" data-x="37">
+              <div class="cuadro foto"><img src="pagina/foto/c_trole-640.webp" srcset="pagina/foto/c_trole-640.webp 640w, pagina/foto/c_trole-1200.webp 1200w" sizes="(min-width: 900px) 400px, calc(100vw - 54px)" width="1200" height="1680" alt="Foto: Un trolebús articulado blanco en la parada Plaza del Teatro." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/c_trole-640.webp" srcset="pagina/juego/c_trole-640.webp 640w, pagina/juego/c_trole-1200.webp 1200w" sizes="(min-width: 900px) 400px, calc(100vw - 54px)" width="1200" height="1680" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 5: ver en el mapa">5</a> <span class="placa">Parada Plaza del Teatro</span></h3>
+              <p class="mano">El trole en la parada, con el andén a la derecha. El de la foto es blanco y gris; el del juego, azul.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Quito_Plaza_del_Teatro_bus_stop_1.jpg">Ymblanter</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="c_mariscal" style="--r: 1.5000; --g: -0.8deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Calle José Calama, La Mariscal">
+              <div class="cuadro foto"><img src="pagina/foto/c_mariscal-800.webp" srcset="pagina/foto/c_mariscal-800.webp 800w, pagina/foto/c_mariscal-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1067" alt="Foto: Calle José Calama, adoquinada, con árboles, bolardos y casas bajas a los lados." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/c_mariscal-800.webp" srcset="pagina/juego/c_mariscal-800.webp 800w, pagina/juego/c_mariscal-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1067" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 6: ver en el mapa">6</a> <span class="placa">Calle José Calama, La Mariscal</span></h3>
+              <p class="mano">El mismo tipo de adoquín y el árbol grande a la derecha. Faltan los bolardos, los árboles del otro lado y las casas bajas.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:La_calle_Jos%C3%A9_Calama_en_Mariscal_Sucre,_Quito,_Ecuador_01.jpg">Sebastian Reategui</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en" rel="license">CC0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="c_carolina" style="--r: 1.3389; --g: 1deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="vista" data-nombre="Parque La Carolina">
+              <div class="cuadro foto"><img src="pagina/foto/c_carolina-800.webp" srcset="pagina/foto/c_carolina-800.webp 800w, pagina/foto/c_carolina-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1195" alt="Foto: Parque La Carolina desde un piso alto, lleno de árboles, con edificios sobre la loma del fondo." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/c_carolina-800.webp" srcset="pagina/juego/c_carolina-800.webp 800w, pagina/juego/c_carolina-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1195" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 7: ver en el mapa">7</a> <span class="placa">Parque La Carolina</span></h3>
+              <p class="mano">La fila de edificios sobre la loma y la torre de la derecha están en su lugar, y el parque es casi un bosque en los dos. Los árboles de verdad son más grandes y tupidos. Lo rosado del cielo es un reflejo en la ventana.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Quito,_Ecuador,_Panorama_urbano.jpg">Chimpanz APe</a>, <a href="https://creativecommons.org/licenses/by/2.0/" rel="license">CC BY 2.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par ancha" id="c_noche" style="--r: 1.4988; --g: 0.5deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="vista" data-nombre="Plaza Grande al anochecer">
+              <div class="cuadro foto"><img src="pagina/foto/c_noche-800.webp" srcset="pagina/foto/c_noche-800.webp 800w, pagina/foto/c_noche-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="1068" alt="Foto: La Plaza Grande al anochecer, con los faroles encendidos, la Catedral y la loma del Panecillo detrás." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/c_noche-800.webp" srcset="pagina/juego/c_noche-800.webp 800w, pagina/juego/c_noche-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="1068" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 8: ver en el mapa">8</a> <span class="placa">Plaza Grande al anochecer</span></h3>
+              <p class="mano">La Catedral, su torre y el Panecillo quedan en su sitio, y la plaza tiene caminos de piedra entre jardines. Las cúpulas del juego son verdes; las reales se ven doradas.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Quito_Independence_Square.jpg">szeke</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" rel="license">CC BY-SA 2.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="como-se-hizo">
+      <header class="cabeza" style="--r: var(--taxi)">
+        <p class="mano">en siete paradas,</p>
+        <div class="titulo">
+          <h2>cómo se hizo</h2>
+          <svg class="subraya" viewBox="0 0 330 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 6C60 11 120 9 176 6S286 3 327 8"/></svg>
+        </div>
+        <p>Una sola vista de la Basílica, armada capa por capa. El trole te lleva de una a otra.</p>
+      </header>
+      <div class="papel capas">
+        <span class="cinta" style="--c: -3deg"></span>
+        <ol>
+          <li>
+            <img src="pagina/capas/1-800.webp" srcset="pagina/capas/1-800.webp 800w, pagina/capas/1-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="1067" alt="Dibujo del terreno: una malla azul que sube hacia las montañas." loading="lazy" decoding="async">
+            <div class="texto">
+              <h3>El relieve</h3>
+              <p>Todo empieza con el terreno, que sale de datos públicos de elevación. Aquí cada cuadro mide 30 metros. Entre la calle más baja y la más alta del juego hay más de 1.200 metros de desnivel.</p>
+              <p>La raya roja que está bajo el título de esta página también sale de ahí: es el perfil de las montañas, dando una vuelta completa desde la Plaza Grande.</p>
+            </div>
+          </li>
+          <li>
+            <img src="pagina/capas/2-800.webp" srcset="pagina/capas/2-800.webp 800w, pagina/capas/2-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="1067" alt="El mismo terreno, con las calles en azul y los parques en verde." loading="lazy" decoding="async">
+            <div class="texto">
+              <h3>Las calles</h3>
+              <p>El trazado, los nombres, los sentidos y los parques vienen de OpenStreetMap. Son unos 630 km de calles para manejar.</p>
+            </div>
+          </li>
+          <li>
+            <img src="pagina/capas/3-800.webp" srcset="pagina/capas/3-800.webp 800w, pagina/capas/3-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="1067" alt="Las casas como cajas blancas con tejados, sin color." loading="lazy" decoding="async">
+            <div class="texto">
+              <h3>Las casas</h3>
+              <p>Casi 77.000 edificios. A OpenStreetMap le faltaban dos tercios, y esos contornos se tomaron de los que publica Microsoft. Si nadie registró la altura de un edificio, está estimada.</p>
+            </div>
+          </li>
+          <li>
+            <img src="pagina/capas/4-800.webp" srcset="pagina/capas/4-800.webp 800w, pagina/capas/4-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="1067" alt="La Basílica, en amarillo, entre las casas blancas." loading="lazy" decoding="async">
+            <div class="texto">
+              <h3>Los monumentos</h3>
+              <p>Se modelaron 18 lugares, uno por uno, en Blender. Solo la Basílica tiene casi 28.000 triángulos.</p>
+            </div>
+          </li>
+          <li>
+            <img src="pagina/capas/5-800.webp" srcset="pagina/capas/5-800.webp 800w, pagina/capas/5-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="1067" alt="La misma vista, ya con piedra, tejas y paredes de color." loading="lazy" decoding="async">
+            <div class="texto">
+              <h3>Las fachadas</h3>
+              <p>Las casas usan 26 texturas de fachadas y tejados preparadas en Blender. Los materiales del suelo son de ambientCG, y el desgaste de calles y paredes se calcula mientras juegas.</p>
+            </div>
+          </li>
+          <li>
+            <img src="pagina/capas/6-800.webp" srcset="pagina/capas/6-800.webp 800w, pagina/capas/6-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="1067" alt="La vista completa, con árboles, cables, autos y gente." loading="lazy" decoding="async">
+            <div class="texto">
+              <h3>La vida</h3>
+              <p>27.600 árboles, 12.000 postes con sus cables, casi 6.500 faroles, semáforos, letreros, autos, buses, troles y peatones.</p>
+            </div>
+          </li>
+          <li>
+            <img src="pagina/capas/7-800.webp" srcset="pagina/capas/7-800.webp 800w, pagina/capas/7-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="1067" alt="La misma vista de noche, con la Basílica y las ventanas encendidas." loading="lazy" decoding="async">
+            <div class="texto">
+              <h3>La noche</h3>
+              <p>En el juego, un día entero dura 24 minutos. Al caer el sol se encienden las ventanas, los faroles y los monumentos.</p>
+            </div>
+          </li>
+        </ol>
+        <p class="seguir"><button class="boton amarillo" type="button">Siguiente parada</button></p>
+      </div>
+      <p class="aparte">Los cuatro primeros dibujos usan las mismas piezas del juego, pintadas como un plano. Los tres últimos son el juego tal cual.</p>
+    </section>
+
+    <section id="los-lugares">
+      <header class="cabeza" style="--r: var(--verde)">
+        <p class="mano">uno por uno,</p>
+        <div class="titulo">
+          <h2>los 18 lugares</h2>
+          <svg class="subraya" viewBox="0 0 330 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 8C40 4 88 9 140 7S250 2 327 6"/></svg>
+        </div>
+        <p>Se modelaron aparte, con más detalle que el resto de la ciudad. Unos se parecen bastante y a otros les falta trabajo; aquí se ve cuáles.</p>
+        <div class="nota am al-lado">Son 17 pares: del edificio IQON no apareció ninguna foto con licencia libre.</div>
+      </header>
+      <div class="pares">
+        <figure class="par" id="virgen" style="--r: 1.5000; --g: 0.9deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="vista" data-nombre="Virgen del Panecillo" data-x="42">
+              <div class="cuadro foto"><img src="pagina/foto/virgen-800.webp" srcset="pagina/foto/virgen-800.webp 800w, pagina/foto/virgen-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1067" alt="Foto: La Virgen del Panecillo en lo alto de la loma, sobre árboles y casas blancas." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/virgen-800.webp" srcset="pagina/juego/virgen-800.webp 800w, pagina/juego/virgen-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1067" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 9: ver en el mapa">9</a> <span class="placa">Virgen del Panecillo</span></h3>
+              <p class="mano">La estatua asoma sobre las casas, como en la foto. Las alas del juego son más grandes y están más abiertas, y la ladera tiene menos árboles.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:El_Panecillo,_Quito_-_1.jpg">Maros M r a z</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="license">CC BY-SA 3.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="santo_domingo" style="--r: 1.7663; --g: -1deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Iglesia de Santo Domingo" data-x="66">
+              <div class="cuadro foto"><img src="pagina/foto/santo_domingo-800.webp" srcset="pagina/foto/santo_domingo-800.webp 800w, pagina/foto/santo_domingo-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="906" alt="Foto: Plaza de Santo Domingo, con el convento, la iglesia y la estatua de Sucre." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/santo_domingo-800.webp" srcset="pagina/juego/santo_domingo-800.webp 800w, pagina/juego/santo_domingo-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="906" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 10: ver en el mapa">10</a> <span class="placa">Iglesia de Santo Domingo</span></h3>
+              <p class="mano">El convento largo, las dos palmeras, la torre y la iglesia, en ese orden. Falta la estatua de Sucre, y la torre del juego termina en una cúpula verde.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Iglesia_de_Santo_Domingo,_Quito,_Ecuador,_2015-07-22,_DD_193.JPG">Diego Delso</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par ancha" id="san_francisco" style="--r: 1.7794; --g: -0.4deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Iglesia y convento de San Francisco" data-x="47">
+              <div class="cuadro foto"><img src="pagina/foto/san_francisco-800.webp" srcset="pagina/foto/san_francisco-800.webp 800w, pagina/foto/san_francisco-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="899" alt="Foto: Plaza de San Francisco con gente, la escalinata, la iglesia de dos torres blancas y el convento." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/san_francisco-800.webp" srcset="pagina/juego/san_francisco-800.webp 800w, pagina/juego/san_francisco-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="899" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 11: ver en el mapa">11</a> <span class="placa">Iglesia y convento de San Francisco</span></h3>
+              <p class="mano">La iglesia, el convento y la plaza coinciden. Las torres reales terminan en aguja y las del juego, en un techo de teja. Falta la gran escalinata.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Historic_Quito_Ecuador545.JPG">Arabsalam</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="compania" style="--r: 1.3333; --g: 1deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="vista" data-nombre="Iglesia de La Compañía">
+              <div class="cuadro foto"><img src="pagina/foto/compania-800.webp" srcset="pagina/foto/compania-800.webp 800w, pagina/foto/compania-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1200" alt="Foto: Fachada de piedra tallada de la iglesia de La Compañía." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/compania-800.webp" srcset="pagina/juego/compania-800.webp 800w, pagina/juego/compania-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1200" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 12: ver en el mapa">12</a> <span class="placa">Iglesia de La Compañía</span></h3>
+              <p class="mano">Las tres puertas y las columnas torcidas están en su sitio. La piedra real está tallada entera; la del juego, mucho menos, y el remate es distinto.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Historic_Quito_Ecuador543.JPG">Arabsalam</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="catedral" style="--r: 1.3178; --g: -0.8deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Catedral Metropolitana" data-x="36">
+              <div class="cuadro foto"><img src="pagina/foto/catedral-800.webp" srcset="pagina/foto/catedral-800.webp 800w, pagina/foto/catedral-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1214" alt="Foto: Torre blanca de la Catedral, con una calle y el Palacio de Carondelet a la derecha." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/catedral-800.webp" srcset="pagina/juego/catedral-800.webp 800w, pagina/juego/catedral-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1214" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 13: ver en el mapa">13</a> <span class="placa">Catedral Metropolitana</span></h3>
+              <p class="mano">La torre, la calle y el palacio de la derecha calzan. La torre del juego es más simple y termina en una cúpula verde.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Quito_Cathedral_-_49356476418.jpg">szeke</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" rel="license">CC BY-SA 2.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="carondelet" style="--r: 1.5118; --g: -0.9deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Palacio de Carondelet" data-x="39">
+              <div class="cuadro foto"><img src="pagina/foto/carondelet-800.webp" srcset="pagina/foto/carondelet-800.webp 800w, pagina/foto/carondelet-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1058" alt="Foto: Columnas del Palacio de Carondelet y gente en la Plaza Grande, con la torre de la Catedral al fondo." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/carondelet-800.webp" srcset="pagina/juego/carondelet-800.webp 800w, pagina/juego/carondelet-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1058" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 14: ver en el mapa">14</a> <span class="placa">Palacio de Carondelet</span></h3>
+              <p class="mano">La fila de columnas lleva la vista hasta la torre de la Catedral, como en la foto. Abajo, el palacio real tiene un muro de piedra con puertas pequeñas; el del juego, arcos.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Quito_Plaza_Independencia_Pal_Carondelet_2010.jpg">Cayambe</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="license">CC BY-SA 3.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="teatro_sucre" style="--r: 1.5000; --g: 0.8deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="vista" data-nombre="Teatro Nacional Sucre">
+              <div class="cuadro foto"><img src="pagina/foto/teatro_sucre-800.webp" srcset="pagina/foto/teatro_sucre-800.webp 800w, pagina/foto/teatro_sucre-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1067" alt="Foto: Fachada blanca del Teatro Nacional Sucre, con seis columnas y un frontón con figuras." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/teatro_sucre-800.webp" srcset="pagina/juego/teatro_sucre-800.webp 800w, pagina/juego/teatro_sucre-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1067" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 15: ver en el mapa">15</a> <span class="placa">Teatro Nacional Sucre</span></h3>
+              <p class="mano">Seis columnas, un frontón con figuras y la plaza de piedra, como el real. Las alas del juego son más bajas y no tienen las torrecitas de las esquinas.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Quito_Teatro_Nacional_Sucre_seen_upfront.jpg">Ymblanter</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par alta" id="independencia" style="--r: 0.7298; --g: -1.1deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Monumento a la Independencia" data-x="49">
+              <div class="cuadro foto"><img src="pagina/foto/independencia-640.webp" srcset="pagina/foto/independencia-640.webp 640w, pagina/foto/independencia-1200.webp 1200w" sizes="(min-width: 900px) 400px, calc(100vw - 54px)" width="1200" height="1644" alt="Foto: Monumento a la Independencia en la Plaza Grande, con un palacio de columnas detrás." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/independencia-640.webp" srcset="pagina/juego/independencia-640.webp 640w, pagina/juego/independencia-1200.webp 1200w" sizes="(min-width: 900px) 400px, calc(100vw - 54px)" width="1200" height="1644" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 16: ver en el mapa">16</a> <span class="placa">Monumento a la Independencia</span></h3>
+              <p class="mano">La columna, la estatua y, detrás, las puntas de la Basílica. El edificio del fondo es otro: ahí va el Palacio Arzobispal.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Quito_Independence_Monument_seen_from_the_stairs_of_the_cathedral.jpg">Ymblanter</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par alta" id="cruz_papa" style="--r: 0.6667; --g: 0.9deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="vista" data-nombre="Cruz del Papa">
+              <div class="cuadro foto"><img src="pagina/foto/cruz_papa-640.webp" srcset="pagina/foto/cruz_papa-640.webp 640w, pagina/foto/cruz_papa-1200.webp 1200w" sizes="(min-width: 900px) 400px, calc(100vw - 54px)" width="1200" height="1800" alt="Foto: La Cruz del Papa, alta y delgada, en el parque La Carolina." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/cruz_papa-640.webp" srcset="pagina/juego/cruz_papa-640.webp 640w, pagina/juego/cruz_papa-1200.webp 1200w" sizes="(min-width: 900px) 400px, calc(100vw - 54px)" width="1200" height="1800" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 17: ver en el mapa">17</a> <span class="placa">Cruz del Papa</span></h3>
+              <p class="mano">La misma cruz, con árboles a los lados y el perfil del Pichincha detrás. En el juego el parqueadero está vacío y al piso le faltan las franjas rojas.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Cruz_del_Papa_(parque_La_Carolina)_01.jpg">Agencia de Noticias ANDES</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" rel="license">CC BY-SA 2.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par ancha" id="basilica" style="--r: 1.4414; --g: 0.4deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="vista" data-nombre="Basílica del Voto Nacional">
+              <div class="cuadro foto"><img src="pagina/foto/basilica-800.webp" srcset="pagina/foto/basilica-800.webp 800w, pagina/foto/basilica-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="1110" alt="Foto: Costado de la Basílica del Voto Nacional bajo un cielo nublado." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/basilica-800.webp" srcset="pagina/juego/basilica-800.webp 800w, pagina/juego/basilica-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="1110" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 18: ver en el mapa">18</a> <span class="placa">Basílica del Voto Nacional</span></h3>
+              <p class="mano">El mismo costado: torres, nave, rosetón y aguja. La piedra del juego es más café y le falta buena parte del tallado.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Basilika_in_Quito.jpg">Hannelore Hopfe</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="license">CC BY-SA 3.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="observatorio" style="--r: 1.3333; --g: -1deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Observatorio Astronómico" data-x="53">
+              <div class="cuadro foto"><img src="pagina/foto/observatorio-800.webp" srcset="pagina/foto/observatorio-800.webp 800w, pagina/foto/observatorio-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1200" alt="Foto: Observatorio Astronómico de Quito, con sus torres redondas, en blanco y negro." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/observatorio-800.webp" srcset="pagina/juego/observatorio-800.webp 800w, pagina/juego/observatorio-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1200" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 19: ver en el mapa">19</a> <span class="placa">Observatorio Astronómico</span></h3>
+              <p class="mano">La puerta al centro y torres redondas a los lados. Las reales son más altas y planas arriba; las del juego tienen cúpula. Con la foto en blanco y negro, el color no se puede comparar.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Centro_Hist%C3%B3rico_de_Quito_(Quito_Colonial_Center)_pic._aaa9.jpg">David Adam Kess</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="casa_cultura" style="--r: 1.3333; --g: 0.8deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="vista" data-nombre="Casa de la Cultura" data-x="41">
+              <div class="cuadro foto"><img src="pagina/foto/casa_cultura-800.webp" srcset="pagina/foto/casa_cultura-800.webp 800w, pagina/foto/casa_cultura-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1200" alt="Foto: Casa de la Cultura: una fachada curva de espejo y otra de concreto con huecos profundos." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/casa_cultura-800.webp" srcset="pagina/juego/casa_cultura-800.webp 800w, pagina/juego/casa_cultura-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1200" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 20: ver en el mapa">20</a> <span class="placa">Casa de la Cultura</span></h3>
+              <p class="mano">La fachada curva de espejo sí está. Falta la mitad de concreto, con sus huecos profundos, y la parte metálica de arriba.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Casa_de_la_Cultura_Ecuatoriana_01.JPG">H3kt0r</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="license">CC BY-SA 3.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="santa_teresita" style="--r: 1.3333; --g: 0.7deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="vista" data-nombre="Iglesia de Santa Teresita" data-x="40">
+              <div class="cuadro foto"><img src="pagina/foto/santa_teresita-800.webp" srcset="pagina/foto/santa_teresita-800.webp 800w, pagina/foto/santa_teresita-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1200" alt="Foto: Iglesia de Santa Teresita vista desde abajo, con su torre gris llena de agujas." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/santa_teresita-800.webp" srcset="pagina/juego/santa_teresita-800.webp 800w, pagina/juego/santa_teresita-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1200" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 21: ver en el mapa">21</a> <span class="placa">Iglesia de Santa Teresita</span></h3>
+              <p class="mano">La torre y la nave, desde la misma esquina. Faltan las agujas y casi todo el tallado, y en el juego una casa tapa la parte de atrás.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Iglesia_de_Santa_Teresita,_vista_lateral_oriental._La_Mariscal,_Quito_04.jpg">Ranoutofusername</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="circasiana" style="--r: 1.0240; --g: -0.9deg; --tope: 84%;">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Arco de La Circasiana">
+              <div class="cuadro foto"><img src="pagina/foto/circasiana-800.webp" srcset="pagina/foto/circasiana-800.webp 800w, pagina/foto/circasiana-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1562" alt="Foto: Arco de piedra de La Circasiana, con columnas y relieves de figuras." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/circasiana-800.webp" srcset="pagina/juego/circasiana-800.webp 800w, pagina/juego/circasiana-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1562" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 22: ver en el mapa">22</a> <span class="placa">Arco de La Circasiana</span></h3>
+              <p class="mano">Un arco de piedra con columnas y relieves, pero con otro diseño: el real tiene dos bloques anchos con grandes escenas talladas.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Puerta_de_La_Circasiana_2.jpg">Freddy eduardo</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="palacio_cristal" style="--r: 1.6203; --g: -0.7deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Palacio de Cristal, Itchimbía" data-x="55">
+              <div class="cuadro foto"><img src="pagina/foto/palacio_cristal-800.webp" srcset="pagina/foto/palacio_cristal-800.webp 800w, pagina/foto/palacio_cristal-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="988" alt="Foto: Palacio de Cristal del Itchimbía, con su portal y la escalinata." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/palacio_cristal-800.webp" srcset="pagina/juego/palacio_cristal-800.webp 800w, pagina/juego/palacio_cristal-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="988" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 23: ver en el mapa">23</a> <span class="placa">Palacio de Cristal, Itchimbía</span></h3>
+              <p class="mano">El arco de entrada, el centro alto, las alas de vidrio y la escalinata coinciden. Los vidrios del juego son oscuros y no dejan ver el interior.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Parque_Itchimbia,_Quito_-_Equador_-_panoramio_(5).jpg">Paulo JC Nogueira</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="license">CC BY-SA 3.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" id="estadio" style="--r: 1.5000; --g: 1deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="vista" data-nombre="Estadio Olímpico Atahualpa">
+              <div class="cuadro foto"><img src="pagina/foto/estadio-800.webp" srcset="pagina/foto/estadio-800.webp 800w, pagina/foto/estadio-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1067" alt="Foto: Estadio Olímpico Atahualpa desde el aire, rodeado de edificios." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/estadio-800.webp" srcset="pagina/juego/estadio-800.webp 800w, pagina/juego/estadio-1600.webp 1600w" sizes="(min-width: 1224px) 524px, (min-width: 900px) 44vw, calc(100vw - 54px)" width="1600" height="1067" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 24: ver en el mapa">24</a> <span class="placa">Estadio Olímpico Atahualpa</span></h3>
+              <p class="mano">El óvalo, la pista, la entrada amarilla y su torre coinciden. El muro de afuera es más cerrado en el real, y los edificios de alrededor son otros.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:MIRANDO_A_QUITO_DESDE_LAS_ALTURAS_(37628605982).jpg">Agencia de Noticias ANDES</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" rel="license">CC BY-SA 2.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par ancha" id="asamblea" style="--r: 1.5000; --g: -0.5deg;">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Asamblea Nacional">
+              <div class="cuadro foto"><img src="pagina/foto/asamblea-800.webp" srcset="pagina/foto/asamblea-800.webp 800w, pagina/foto/asamblea-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="1067" alt="Foto: La Asamblea Nacional desde el aire, con el Panecillo y las montañas detrás." loading="lazy" decoding="async"><span class="etiqueta">foto</span></div>
+              <div class="cuadro juego"><img src="pagina/juego/asamblea-800.webp" srcset="pagina/juego/asamblea-800.webp 800w, pagina/juego/asamblea-1600.webp 1600w" sizes="(min-width: 1224px) 1132px, calc(100vw - 54px)" width="1600" height="1067" alt="La misma vista en el juego." loading="lazy" decoding="async"><span class="etiqueta">juego</span></div>
+            </div>
+            <figcaption>
+              <h3><a class="placa num" href="#mapa" aria-label="Número 25: ver en el mapa">25</a> <span class="placa">Asamblea Nacional</span></h3>
+              <p class="mano">El Panecillo y las montañas caen en el mismo punto, detrás del edificio. También están la base ancha, los frisos de piedra y la malla metálica. Las figuras talladas son inventadas.</p>
+              <p class="credito">Foto: <a href="https://commons.wikimedia.org/wiki/File:Fachada_de_la_Asamblea_Nacional,_Quito,_20_de_agosto_de_2019_-_04.jpg">Asamblea Nacional del Ecuador</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/" rel="license">CC BY-SA 2.0</a></p>
+            </figcaption>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="mapa">
+      <header class="cabeza" style="--r: var(--enlace)">
+        <p class="mano">cada número es una foto,</p>
+        <div class="titulo">
+          <h2>desde dónde se tomaron</h2>
+          <svg class="subraya" viewBox="0 0 330 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 5C70 9 130 4 190 6S290 10 327 6"/></svg>
+        </div>
+        <p>El abanico amarillo muestra hacia dónde mira la cámara. Toca un número para ir a su comparación.</p>
+      </header>
+      <div class="donde">
+        <div class="papel mapa" style="--g: -.7deg">
+          <span class="cinta" style="--c: 4deg"></span>
+          <div class="hoja">
+            <img src="pagina/mapa-general.webp" width="1300" height="1510" alt="Mapa de la ciudad del juego, del Panecillo a La Carolina, con sus calles, edificios y parques." loading="lazy" decoding="async">
+            <svg viewBox="0 0 1300 1510" aria-hidden="true"><rect class="marco" x="140" y="1038" width="450" height="380"/><path class="vista-c" d="M659 1022L652 932L661 932L671 933L680 935L690 938L698 941L707 946L715 952L722 958Z"/><path class="vista-c" d="M830 784L764 759L769 749L775 740L782 732L791 726L800 721L810 717L820 714L831 714Z"/><path class="vista-c" d="M899 454L1170 452L1168 488L1161 523L1149 558L1133 590L1113 620L1090 647L1062 671L1032 690Z"/><path class="vista-c" d="M937 324L869 338L868 331L867 324L868 317L869 310L870 303L873 297L876 290L880 284Z"/><path class="vista-c" d="M693 928L763 939L761 947L758 954L755 961L751 968L746 975L740 980L734 985L727 990Z"/><path class="vista-c" d="M696 829L634 797L639 788L646 780L653 774L662 768L671 764L681 761L691 759L701 759Z"/><path class="vista-c" d="M666 903L654 834L667 833L681 835L694 839L706 846L716 855L725 865L731 877L735 891Z"/><path class="vista-c" d="M938 35L1163 174L1146 198L1127 220Z"/><path class="vista-c" d="M658 992L625 1054L619 1051L614 1047L609 1042L604 1037L600 1032L596 1026L593 1020L591 1013Z"/><path class="hilo" d="M659 1022L678 1054"/><path class="hilo" d="M693 928L716 938"/><path class="hilo" d="M666 903L641 886"/><path class="hilo" d="M938 35L938 52"/><path class="hilo" d="M658 992L632 977"/></svg>
+              <a class="pin" href="#c_octubre" style="left: 52.18%; top: 69.82%" title="Avenida 12 de Octubre"><span class="oculto">Ir a la comparación </span>3</a>
+              <a class="pin" href="#c_mariscal" style="left: 63.83%; top: 51.91%" title="Calle José Calama, La Mariscal"><span class="oculto">Ir a la comparación </span>6</a>
+              <a class="pin" href="#c_carolina" style="left: 69.13%; top: 30.09%" title="Parque La Carolina"><span class="oculto">Ir a la comparación </span>7</a>
+              <a class="pin" href="#cruz_papa" style="left: 72.10%; top: 21.46%" title="Cruz del Papa"><span class="oculto">Ir a la comparación </span>17</a>
+              <a class="pin" href="#casa_cultura" style="left: 55.04%; top: 62.12%" title="Casa de la Cultura"><span class="oculto">Ir a la comparación </span>20</a>
+              <a class="pin" href="#santa_teresita" style="left: 54.22%; top: 54.30%" title="Iglesia de Santa Teresita"><span class="oculto">Ir a la comparación </span>21</a>
+              <a class="pin" href="#circasiana" style="left: 49.29%; top: 58.65%" title="Arco de La Circasiana"><span class="oculto">Ir a la comparación </span>22</a>
+              <a class="pin" href="#estadio" style="left: 72.13%; top: 3.44%" title="Estadio Olímpico Atahualpa"><span class="oculto">Ir a la comparación </span>24</a>
+              <a class="pin" href="#asamblea" style="left: 48.61%; top: 64.69%" title="Asamblea Nacional"><span class="oculto">Ir a la comparación </span>25</a>
+              <span class="lugar" style="left: 86.2%; top: 20.3%">La Carolina</span>
+              <span class="lugar" style="left: 63.1%; top: 44.6%">La Mariscal</span>
+              <span class="lugar" style="left: 37.7%; top: 59.2%">El Ejido</span>
+              <span class="lugar rojo" style="left: 28.1%; top: 96.4%">el Centro, en el otro mapa</span>
+          </div>
+        </div>
+        <div>
+          <div class="papel mapa" style="--g: .8deg">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="hoja">
+              <img src="pagina/mapa-centro.webp" width="1300" height="1095" alt="Mapa ampliado del Centro Histórico." loading="lazy" decoding="async">
+              <svg viewBox="0 0 1300 1095" aria-hidden="true"><path class="vista-c" d="M89 1008L758 -16L845 47L927 117Z"/><path class="vista-c" d="M488 497L741 -19L764 -8L785 5L806 18L827 33L847 48L866 64L885 81L902 99Z"/><path class="vista-c" d="M1030 446L782 492L779 472L778 453L778 433L780 413L783 393L788 374L794 355L802 337Z"/><path class="vista-c" d="M772 299L716 340L714 337L712 334L710 330L708 327L707 323L706 320L704 316L704 312Z"/><path class="vista-c" d="M526 377L553 442L543 445L532 447L521 447L510 445L499 441L489 436L480 430L472 422Z"/><path class="vista-c" d="M291 657L120 1028L81 1007L43 982Z"/><path class="vista-c" d="M453 655L512 617L517 627L521 638L523 649L523 660L521 671L518 682L513 692L506 701Z"/><path class="vista-c" d="M371 425L314 465L309 457L305 448L303 438L302 429L302 419L303 409L306 400L311 391Z"/><path class="vista-c" d="M440 463L381 500L376 491L373 482L371 472L370 462L371 452L373 443L377 433L381 425Z"/><path class="vista-c" d="M499 392L497 462L487 461L476 458L467 454L458 448L450 441L443 433L437 424L433 415Z"/><path class="vista-c" d="M520 373L507 442L496 439L487 435L478 429L470 422L463 414L457 405L453 395L451 385Z"/><path class="vista-c" d="M773 317L744 381L735 376L727 370L719 363L713 355L709 345L705 336L703 326L703 315Z"/><path class="vista-c" d="M507 421L547 364L550 366L553 368L556 371L559 374L561 377L564 380L566 383L568 386Z"/><path class="vista-c" d="M893 96L823 88L825 79L827 70L831 62L836 54L842 47L849 41L857 36L865 31Z"/><path class="vista-c" d="M1135 79L1159 13L1169 18L1177 23L1185 31L1192 39L1197 48L1201 58L1204 68L1205 78Z"/><path class="vista-c" d="M1201 379L1270 385L1268 397L1264 409L1258 419L1250 429L1241 437L1230 443L1219 447L1207 449Z"/><path class="hilo" d="M488 497L498 533"/><path class="hilo" d="M772 299L771 263"/><path class="hilo" d="M526 377L582 380"/><path class="hilo" d="M371 425L358 415"/><path class="hilo" d="M499 392L450 383"/><path class="hilo" d="M520 373L515 320"/><path class="hilo" d="M773 317L774 353"/><path class="hilo" d="M507 421L517 444"/></svg>
+              <a class="pin" href="#c_panecillo" style="left: 6.85%; top: 92.01%" title="Quito desde el Panecillo"><span class="oculto">Ir a la comparación </span>1</a>
+              <a class="pin" href="#c_venezuela" style="left: 38.33%; top: 48.67%" title="Calle Venezuela"><span class="oculto">Ir a la comparación </span>2</a>
+              <a class="pin" href="#c_esmeraldas" style="left: 79.26%; top: 40.73%" title="Calle Esmeraldas"><span class="oculto">Ir a la comparación </span>4</a>
+              <a class="pin" href="#c_trole" style="left: 59.31%; top: 24.00%" title="Parada Plaza del Teatro"><span class="oculto">Ir a la comparación </span>5</a>
+              <a class="pin" href="#c_noche" style="left: 44.77%; top: 34.74%" title="Plaza Grande al anochecer"><span class="oculto">Ir a la comparación </span>8</a>
+              <a class="pin" href="#virgen" style="left: 22.41%; top: 59.97%" title="Virgen del Panecillo"><span class="oculto">Ir a la comparación </span>9</a>
+              <a class="pin" href="#santo_domingo" style="left: 34.86%; top: 59.86%" title="Iglesia de Santo Domingo"><span class="oculto">Ir a la comparación </span>10</a>
+              <a class="pin" href="#san_francisco" style="left: 27.58%; top: 37.90%" title="Iglesia y convento de San Francisco"><span class="oculto">Ir a la comparación </span>11</a>
+              <a class="pin" href="#compania" style="left: 33.06%; top: 43.15%" title="Iglesia de La Compañía"><span class="oculto">Ir a la comparación </span>12</a>
+              <a class="pin" href="#catedral" style="left: 34.65%; top: 34.98%" title="Catedral Metropolitana"><span class="oculto">Ir a la comparación </span>13</a>
+              <a class="pin" href="#carondelet" style="left: 39.63%; top: 29.23%" title="Palacio de Carondelet"><span class="oculto">Ir a la comparación </span>14</a>
+              <a class="pin" href="#teatro_sucre" style="left: 59.53%; top: 32.25%" title="Teatro Nacional Sucre"><span class="oculto">Ir a la comparación </span>15</a>
+              <a class="pin" href="#independencia" style="left: 39.80%; top: 40.53%" title="Monumento a la Independencia"><span class="oculto">Ir a la comparación </span>16</a>
+              <a class="pin" href="#basilica" style="left: 68.66%; top: 8.74%" title="Basílica del Voto Nacional"><span class="oculto">Ir a la comparación </span>18</a>
+              <a class="pin" href="#observatorio" style="left: 87.28%; top: 7.20%" title="Observatorio Astronómico"><span class="oculto">Ir a la comparación </span>19</a>
+              <a class="pin" href="#palacio_cristal" style="left: 92.36%; top: 34.63%" title="Palacio de Cristal, Itchimbía"><span class="oculto">Ir a la comparación </span>23</a>
+              <span class="lugar" style="left: 9.3%; top: 84.6%">El Panecillo</span>
+              <span class="lugar" style="left: 89.8%; top: 55.0%">Itchimbía</span>
+            </div>
+          </div>
+          <div class="texto">
+            <div>
+              <h3>Cómo se encontró cada punto</h3>
+              <p>Algunas fotos guardan la ubicación donde se tomaron. En las demás se movió la cámara hasta que las torres, las esquinas y las calles quedaron en el mismo lugar que en la foto.</p>
+            </div>
+            <div>
+              <h3>Lo que se ajustó</h3>
+              <ul>
+                <li>La hora y el clima del juego no siempre son los de la foto.</li>
+                <li>En las vistas lejanas se cargó con todo el detalle la zona que sale en la foto. Al jugar, lo que está lejos se ve más simple.</li>
+                <li>En la avenida 12 de Octubre y en el monumento a la Independencia se ocultó lo que quedaba pegado a la cámara.</li>
+                <li>El trole de la parada y el taxi de la portada se colocaron para la toma.</li>
+                <li>La Cruz del Papa no figura en OpenStreetMap. Su sitio se calculó con la propia foto, por el perfil del Pichincha.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="texturas">
+      <header class="cabeza" style="--r: var(--taxi)">
+        <p class="mano">la última mejora,</p>
+        <div class="titulo">
+          <h2>las texturas, antes y ahora</h2>
+          <svg class="subraya" viewBox="0 0 330 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9C62 5 110 8 170 5S280 5 327 8"/></svg>
+        </div>
+        <p>Aquí las dos imágenes son del juego: a la izquierda del taxi, la versión anterior; a la derecha, la actual.</p>
+      </header>
+      <div class="pares">
+        <figure class="par" style="--r: 2; --g: -0.8deg">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Los tejados" data-lados="antes,ahora">
+              <div class="cuadro foto"><img src="pagina/texturas/tejados-antes.webp" width="960" height="480" alt="Tejados del Centro vistos desde arriba, antes." loading="lazy" decoding="async"><span class="etiqueta">antes</span></div>
+              <div class="cuadro juego"><img src="pagina/texturas/tejados-ahora.webp" width="960" height="480" alt="Tejados del Centro vistos desde arriba, ahora." loading="lazy" decoding="async"><span class="etiqueta">ahora</span></div>
+            </div>
+            <figcaption>
+              <h3><span class="placa">Los tejados</span></h3>
+              <p class="mano">Eran de un rojo chillón. Ahora tienen color de teja y se distinguen las filas.</p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" style="--r: 2; --g: 0.9deg">
+          <div class="papel">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="vista" data-nombre="Los letreros" data-lados="antes,ahora">
+              <div class="cuadro foto"><img src="pagina/texturas/letreros-antes.webp" width="960" height="480" alt="El letrero de una heladería, de cerca, antes." loading="lazy" decoding="async"><span class="etiqueta">antes</span></div>
+              <div class="cuadro juego"><img src="pagina/texturas/letreros-ahora.webp" width="960" height="480" alt="El letrero de una heladería, de cerca, ahora." loading="lazy" decoding="async"><span class="etiqueta">ahora</span></div>
+            </div>
+            <figcaption>
+              <h3><span class="placa">Los letreros</span></h3>
+              <p class="mano">De cerca se veían borrosos. Ahora se leen.</p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" style="--r: 2; --g: 0.7deg">
+          <div class="papel">
+            <span class="cinta" style="--c: -5deg"></span>
+            <div class="vista" data-nombre="El asfalto" data-lados="antes,ahora">
+              <div class="cuadro foto"><img src="pagina/texturas/asfalto-antes.webp" width="960" height="480" alt="Una calle en subida con un auto rojo, antes." loading="lazy" decoding="async"><span class="etiqueta">antes</span></div>
+              <div class="cuadro juego"><img src="pagina/texturas/asfalto-ahora.webp" width="960" height="480" alt="Una calle en subida con un auto rojo, ahora." loading="lazy" decoding="async"><span class="etiqueta">ahora</span></div>
+            </div>
+            <figcaption>
+              <h3><span class="placa">El asfalto</span></h3>
+              <p class="mano">Era un gris parejo. Ahora tiene grietas, parches y manchas.</p>
+            </figcaption>
+          </div>
+        </figure>
+        <figure class="par" style="--r: 2; --g: -0.9deg">
+          <div class="papel">
+            <span class="cinta" style="--c: 4deg"></span>
+            <div class="vista" data-nombre="Los muros" data-lados="antes,ahora">
+              <div class="cuadro foto"><img src="pagina/texturas/muros-antes.webp" width="960" height="480" alt="Un muro largo junto a una calle del Centro, antes." loading="lazy" decoding="async"><span class="etiqueta">antes</span></div>
+              <div class="cuadro juego"><img src="pagina/texturas/muros-ahora.webp" width="960" height="480" alt="Un muro largo junto a una calle del Centro, ahora." loading="lazy" decoding="async"><span class="etiqueta">ahora</span></div>
+            </div>
+            <figcaption>
+              <h3><span class="placa">Los muros</span></h3>
+              <p class="mano">Tenían ladrillos sueltos que se repetían. Ahora se ven las juntas y las marcas que deja el agua.</p>
+            </figcaption>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="no-es-exacto">
+      <header class="cabeza" style="--r: var(--rojo)">
+        <p class="mano">para que nadie se pierda,</p>
+        <div class="titulo">
+          <h2>lo que no es exacto</h2>
+          <svg class="subraya" viewBox="0 0 330 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 6C44 9 110 3 168 6S276 9 327 5"/></svg>
+        </div>
+        <p>Las calles, sus nombres, el relieve y el contorno de los edificios salen de datos reales. Esto, en cambio, no hay que creérselo:</p>
+      </header>
+      <ul class="fallas">
+        <li><span class="nota am" style="--g: -1.6deg">A las iglesias les falta buena parte del tallado, y varias cúpulas son de otro color.</span></li>
+        <li><span class="nota" style="--g: 1.2deg">Los árboles de los parques no están puestos uno por uno.</span></li>
+        <li><span class="nota ro" style="--g: -0.8deg">Puede quedar alguna casa que no existe: muchos contornos los sacó un programa a partir de fotos aéreas.</span></li>
+        <li><span class="nota ve" style="--g: 1.5deg">La altura de muchos edificios está estimada.</span></li>
+        <li><span class="nota az" style="--g: -1.2deg">Las casas comunes no copian a las reales: comparten las mismas texturas.</span></li>
+        <li><span class="nota am" style="--g: 1deg">Los negocios, sus letreros y la gente son inventados.</span></li>
+      </ul>
+    </section>
+
+    <section id="para-jugar">
+      <header class="cabeza" style="--r: var(--verde)">
+        <p class="mano">ahora te toca,</p>
+        <div class="titulo">
+          <h2>para jugar</h2>
+          <svg class="subraya" viewBox="0 0 330 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9C48 3 96 3 150 6S270 10 327 4"/></svg>
+        </div>
+        <p>Es un recorrido libre por la ciudad, en auto o a pie. Todavía no tiene misiones.</p>
+      </header>
+      <div class="papel jugar">
+        <span class="cinta" style="--c: -5deg"></span>
+        <img class="foto-jugar" src="pagina/portada/jugando.webp" width="1400" height="661" alt="El juego en marcha: un auto rojo por la calle Flores, con el minimapa y el velocímetro." loading="lazy" decoding="async">
+        <div class="pasos">
+          <ol>
+            <li>Instala <a href="https://nodejs.org">Node.js</a>.</li>
+            <li>Descarga el proyecto. Pesa más de 1 GB porque trae los datos y los modelos de Blender.</li>
+            <li>Haz doble clic en <b>Jugar.bat</b>. El juego se abre en el navegador.</li>
+          </ol>
+          <a class="boton amarillo" href="https://github.com/Arnoldd-h/GTA_Quitoff">Abrir el proyecto en GitHub</a>
+          <p>Una vez descargado, no necesita internet.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <h2>de dónde sale todo</h2>
+    <dl>
+      <div><dt>Calles, edificios y barrios</dt><dd>© colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, licencia ODbL</dd></div>
+      <div><dt>Edificios que faltaban</dt><dd>Microsoft Global ML Building Footprints, licencia ODbL</dd></div>
+      <div><dt>Relieve</dt><dd>AWS Terrain Tiles y SRTM</dd></div>
+      <div><dt>Materiales</dt><dd>ambientCG, CC0</dd></div>
+      <div><dt>Programas</dt><dd>Three.js, licencia MIT, y Blender</dd></div>
+      <div><dt>Letras de esta página</dt><dd>Fraunces, Caveat y Barlow Semi Condensed, licencia OFL</dd></div>
+      <div><dt>Fotos</dt><dd>De Wikimedia Commons, reducidas de tamaño. Cada una lleva al pie su autor y su licencia.</dd></div>
+    </dl>
+  </footer>
+</body>
+</html>
