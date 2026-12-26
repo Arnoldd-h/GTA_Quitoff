@@ -1,0 +1,31 @@
+# Fotos de esta carpeta
+
+Vienen de Wikimedia Commons. Se redujeron de tamaño; no se cambió nada más. Cada una conserva su licencia, que no es la del resto del proyecto. La foto de la portada de la página (`../portada/foto.webp`) es un recorte de `c_venezuela`.
+
+| Archivo | Autor | Licencia | Original |
+|---|---|---|---|
+| `c_panecillo` | Cayambe | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Quito as from panecillo Basilica.jpg](https://commons.wikimedia.org/wiki/File:Quito_as_from_panecillo_Basilica.jpg) |
+| `c_venezuela` | Arabsalam | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Calle Venezuela Quito Ecuador 1508.jpg](https://commons.wikimedia.org/wiki/File:Calle_Venezuela_Quito_Ecuador_1508.jpg) |
+| `c_octubre` | Ymblanter | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Quito Avenida 12 de Octubre seen from the bridge to the northeast.jpg](https://commons.wikimedia.org/wiki/File:Quito_Avenida_12_de_Octubre_seen_from_the_bridge_to_the_northeast.jpg) |
+| `c_esmeraldas` | Ymblanter | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Quito Calle Esmeraldas seen from Calle Los Ríos to the west.jpg](https://commons.wikimedia.org/wiki/File:Quito_Calle_Esmeraldas_seen_from_Calle_Los_R%C3%ADos_to_the_west.jpg) |
+| `c_trole` | Ymblanter | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Quito Plaza del Teatro bus stop 1.jpg](https://commons.wikimedia.org/wiki/File:Quito_Plaza_del_Teatro_bus_stop_1.jpg) |
+| `c_mariscal` | Sebastian Reategui | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | [La calle José Calama en Mariscal Sucre, Quito, Ecuador 01.jpg](https://commons.wikimedia.org/wiki/File:La_calle_Jos%C3%A9_Calama_en_Mariscal_Sucre,_Quito,_Ecuador_01.jpg) |
+| `c_carolina` | Chimpanz APe | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | [Quito, Ecuador, Panorama urbano.jpg](https://commons.wikimedia.org/wiki/File:Quito,_Ecuador,_Panorama_urbano.jpg) |
+| `c_noche` | szeke | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) | [Quito Independence Square.jpg](https://commons.wikimedia.org/wiki/File:Quito_Independence_Square.jpg) |
+| `virgen` | Maros M r a z | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [El Panecillo, Quito - 1.jpg](https://commons.wikimedia.org/wiki/File:El_Panecillo,_Quito_-_1.jpg) |
+| `santo_domingo` | Diego Delso | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Iglesia de Santo Domingo, Quito, Ecuador, 2015-07-22, DD 193.JPG](https://commons.wikimedia.org/wiki/File:Iglesia_de_Santo_Domingo,_Quito,_Ecuador,_2015-07-22,_DD_193.JPG) |
+| `san_francisco` | Arabsalam | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Historic Quito Ecuador545.JPG](https://commons.wikimedia.org/wiki/File:Historic_Quito_Ecuador545.JPG) |
+| `compania` | Arabsalam | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Historic Quito Ecuador543.JPG](https://commons.wikimedia.org/wiki/File:Historic_Quito_Ecuador543.JPG) |
+| `catedral` | szeke | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) | [Quito Cathedral - 49356476418.jpg](https://commons.wikimedia.org/wiki/File:Quito_Cathedral_-_49356476418.jpg) |
+| `carondelet` | Cayambe | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Quito Plaza Independencia Pal Carondelet 2010.jpg](https://commons.wikimedia.org/wiki/File:Quito_Plaza_Independencia_Pal_Carondelet_2010.jpg) |
+| `teatro_sucre` | Ymblanter | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Quito Teatro Nacional Sucre seen upfront.jpg](https://commons.wikimedia.org/wiki/File:Quito_Teatro_Nacional_Sucre_seen_upfront.jpg) |
+| `independencia` | Ymblanter | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Quito Independence Monument seen from the stairs of the cathedral.jpg](https://commons.wikimedia.org/wiki/File:Quito_Independence_Monument_seen_from_the_stairs_of_the_cathedral.jpg) |
+| `cruz_papa` | Agencia de Noticias ANDES | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) | [Cruz del Papa (parque La Carolina) 01.jpg](https://commons.wikimedia.org/wiki/File:Cruz_del_Papa_%28parque_La_Carolina%29_01.jpg) |
+| `basilica` | Hannelore Hopfe | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Basilika in Quito.jpg](https://commons.wikimedia.org/wiki/File:Basilika_in_Quito.jpg) |
+| `observatorio` | David Adam Kess | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Centro Histórico de Quito (Quito Colonial Center) pic. aaa9.jpg](https://commons.wikimedia.org/wiki/File:Centro_Hist%C3%B3rico_de_Quito_%28Quito_Colonial_Center%29_pic._aaa9.jpg) |
+| `casa_cultura` | H3kt0r | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Casa de la Cultura Ecuatoriana 01.JPG](https://commons.wikimedia.org/wiki/File:Casa_de_la_Cultura_Ecuatoriana_01.JPG) |
+| `santa_teresita` | Ranoutofusername | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Iglesia de Santa Teresita, vista lateral oriental. La Mariscal, Quito 04.jpg](https://commons.wikimedia.org/wiki/File:Iglesia_de_Santa_Teresita,_vista_lateral_oriental._La_Mariscal,_Quito_04.jpg) |
+| `circasiana` | Freddy eduardo | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Puerta de La Circasiana 2.jpg](https://commons.wikimedia.org/wiki/File:Puerta_de_La_Circasiana_2.jpg) |
+| `palacio_cristal` | Paulo JC Nogueira | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Parque Itchimbia, Quito - Equador - panoramio (5).jpg](https://commons.wikimedia.org/wiki/File:Parque_Itchimbia,_Quito_-_Equador_-_panoramio_%285%29.jpg) |
+| `estadio` | Agencia de Noticias ANDES | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) | [MIRANDO A QUITO DESDE LAS ALTURAS (37628605982).jpg](https://commons.wikimedia.org/wiki/File:MIRANDO_A_QUITO_DESDE_LAS_ALTURAS_%2837628605982%29.jpg) |
+| `asamblea` | Asamblea Nacional del Ecuador | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) | [Fachada de la Asamblea Nacional, Quito, 20 de agosto de 2019 - 04.jpg](https://commons.wikimedia.org/wiki/File:Fachada_de_la_Asamblea_Nacional,_Quito,_20_de_agosto_de_2019_-_04.jpg) |

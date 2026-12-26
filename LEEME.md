@@ -84,6 +84,11 @@ Inventado: rótulos de negocios, personajes, emisoras y música.
 | `pipeline/` | Scripts que convierten los datos reales en la ciudad |
 | `datos/` | Datos descargados e intermedios |
 | `pruebas/` | Comprobaciones de física, calles y alturas |
+| `docs/index.html` | Página de cómo se hizo: fotos reales junto a la misma vista en el juego. Se abre con doble clic |
+
+## Actualizar la página
+
+`docs/index.html` se edita a mano; los estilos y el código están en `docs/pagina/`. Si el juego cambia, `pruebas/comparar.js` vuelve a tomar las vistas del juego desde los mismos puntos (las instrucciones están al principio del archivo).
 
 ## Regenerar la ciudad
 
@@ -96,12 +101,14 @@ python pipeline/2b_ajustes.py
 python pipeline/3_mapa.py
 python pipeline/4_prep.py
 python pipeline/4b_huellas.py
+python pipeline/4c_retoques.py
 python pipeline/5_marcas.py
 python pipeline/5b_canchas.py
 python pipeline/6_suelo.py 0 1
 python pipeline/6b_marco.py 0 1
 python pipeline/7_edificios.py 0 1
 python pipeline/8_objetos.py
+python pipeline/8b_parques.py
 python pipeline/9_texturas.py
 python pipeline/10_lejana.py
 python pipeline/10_comprimir.py
@@ -110,6 +117,8 @@ npm run build
 ```
 
 - `4b_huellas.py` añade huellas reales de edificios donde OpenStreetMap no las tiene.
+- `4c_retoques.py` corrige a mano lo que no cuadraba con las fotos: quita casas que no existen, baja las casetas de los parques y marca las plazas de piedra. Al terminar dice qué zonas hay que rehacer.
+- `8b_parques.py` pone los árboles, setos, faroles y bancas de La Carolina, la Plaza Grande y otros sitios comparados con fotos. Se puede repetir: antes de empezar quita lo que él mismo había puesto.
 - `6b_marco.py` calcula, metro a metro, dónde está el centro de cada calle y a qué distancia quedan el bordillo y las paredes. De ahí salen las rodadas, las grietas, los parches y las tapas de alcantarilla.
 - En `6_suelo.py`, `6b_marco.py` y `7_edificios.py`, `0 1` significa "todo en un solo proceso". Para repartirlo en dos ventanas, usa `0 2` en una y `1 2` en la otra.
 - La ciudad de Blender se rehace aparte: `python blender/scripts/ciudad_datos.py` y luego `blender -b --factory-startup -P blender/scripts/ciudad.py`. Es una versión simple, con colores lisos; las fachadas y los objetos de la calle solo están en el juego.
