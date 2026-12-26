@@ -1,7 +1,0 @@
-{
-  "version": "0.0.1",
-  "configurations": [
-    { "name": "quito", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5180 },
-    { "name": "compilado", "runtimeExecutable": "node", "runtimeArgs": ["jugar.mjs", "5190", "--no-abrir"], "port": 5190 }
-  ]
-}

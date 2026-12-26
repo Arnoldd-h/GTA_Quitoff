@@ -10,4 +10,4 @@ __pycache__/
 blender/.turno*
 
 # Ajustes personales de cada equipo
-.claude/settings.local.json
+.claude/
