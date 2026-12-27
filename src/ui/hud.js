@@ -51,6 +51,8 @@ export const HTML_HUD = `
       <span class="iu-solo-auto" data-r="vehiculo"></span><i class="iu-barra iu-solo-auto"><i data-r="danio"></i></i>
     </div>
   </div>
+  <div class="iu-ficha iu-loza" data-r="ficha" role="status" hidden><p data-r="fiPaso"></p><h2 data-r="fiNombre"></h2><p data-r="fiTexto"></p></div>
+  <i class="iu-mira" data-r="mira" aria-hidden="true"></i>
   <div class="iu-titular" data-r="titular" role="status" hidden><p data-r="titTexto"></p><p data-r="titSub"></p></div>
 </div>`;
 
@@ -108,6 +110,8 @@ export class Hud {
         r.rpmDentro.style.transform = `translateX(${(1 - rpm) * 100}%)`;
       }
     }
+
+    if (this._cambia('mira', !!e.apunta)) r.mira.classList.toggle('iu-visible', !!e.apunta);
 
     this.lento -= dt;
     if (this.lento > 0) return;
@@ -187,6 +191,13 @@ export class Hud {
     this.r.titTexto.textContent = texto;
     this.r.titSub.textContent = subtitulo;
     this._mostrarUnRato('titular', 4200, () => { this.r.titular.hidden = true; });
+  }
+
+  ficha(nombre, texto, paso, ms = 9000) {
+    this.r.fiPaso.textContent = paso;
+    this.r.fiNombre.textContent = nombre;
+    this.r.fiTexto.textContent = texto;
+    this._mostrarUnRato('ficha', ms, () => { this.r.ficha.hidden = true; });
   }
 
   ayuda(texto) {

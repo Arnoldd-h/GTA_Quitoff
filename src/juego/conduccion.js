@@ -29,7 +29,7 @@ export function mandar(v, e, dt, { roto = 1, sens = 1 } = {}) {
   v.volante = Math.max(-1, Math.min(1, muelle(v.volante, e.x, s, ts, dt)));
 }
 
-const CLAVES = ['x', 'y', 'z', 'rumbo', 'cab', 'alab', 'bx', 'bz', 'by', 'dir'];
+const CLAVES = ['x', 'y', 'z', 'rumbo', 'cab', 'alab', 'bx', 'bz', 'by', 'dir', 'salto'];
 /** Guarda la postura antes de un paso de la fisica. */
 export function recuerda(o) { const a = o.ant || (o.ant = {}); for (const k of CLAVES) a[k] = o[k]; }
 /** Pone el objeto en la postura intermedia (f = parte del paso que ya paso) para dibujarlo. Devuelve lo que necesita `restaura`, o null. */

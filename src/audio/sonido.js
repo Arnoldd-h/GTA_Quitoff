@@ -1,5 +1,5 @@
 // Sonido del juego con Web Audio: todo sintetizado, sin archivos.
-import { ganancia, filtro, saturador, bucle, ruido, tono, chasquido } from './sintesis.js';
+import { ganancia, filtro, saturador, bucle, ruido, tono, chasquido, rodadura } from './sintesis.js';
 import { Musica } from './musica.js';
 import { EMISORAS, RADIO_APAGADA } from './emisoras.js';
 
@@ -70,6 +70,15 @@ export class Sonido {
     this.mOsc.forEach((o) => temblor.g.connect(o.detune));
     this.admision = this._capa(this.blanco, 'bandpass', 700, 0.9);
     this.rodadura = this._capa(this.rosa, 'lowpass', 320, 0.5);
+    this.adoquin = this._capa(this.rosa, 'lowpass', 260, 1.1, 0.9);        // retumba al ritmo de las juntas
+    this.juntas = ctx.createOscillator();
+    this.juntas.type = 'triangle';
+    this.juntas.frequency.value = 8;
+    this.vibra = ganancia(ctx, 0, this.adoquin.g);
+    this.juntas.connect(this.vibra);
+    this.juntas.start();
+    this.campo = this._capa(this.rosa, 'bandpass', 900, 0.5, 2.1);
+    this.salpica = this._capa(this.blanco, 'highpass', 2400, 0.4, 1.2);
     this.chirrido = this._capa(this.blanco, 'bandpass', 1050, 11);
     this.chirrido2 = this._capa(this.blanco, 'bandpass', 1630, 14, 0.7);
     this.viento = this._capa(this.rosa, 'bandpass', 500, 0.6, 1.3);
@@ -119,7 +128,7 @@ export class Sonido {
       this._suave(this.mGan.gain, (0.1 + gas * 0.15 + rpm * 0.08) * (p.cambio ? 0.45 : 1), 0.04);
       this._suave(this.admision.f, 380 + rpm * 1500, 0.06);
       this._suave(this.admision.g, gas * (0.02 + rpm * 0.07), 0.06);
-      const patina = lim((e.derrape - 0.25) / 0.75) * lim(v / 12);
+      const patina = lim((e.derrape - 0.25) / 0.75) * lim(v / 12) * (e.pisa ? e.pisa.filter((c) => c < 4 || c > 6).length / 4 : 0);   // en césped o tierra no chirría
       this._suave(this.chirrido.g, patina * 0.75, 0.04);
       this._suave(this.chirrido2.g, patina * patina * 0.5, 0.04);
       this._suave(this.chirrido.f, 930 + v * 2.6, 0.08);
@@ -128,7 +137,15 @@ export class Sonido {
       for (const c of [this.admision, this.chirrido, this.chirrido2]) this._suave(c.g, 0);
       this._suave(this.mGan.gain, 0, 0.12);
     }
-    this._suave(this.rodadura.g, auto ? lim(v / 90) * 0.3 : 0, 0.1);
+    const s = rodadura(auto ? e.pisa : null, v, lim(e.mojado));
+    this._suave(this.rodadura.g, s.liso * 0.3, 0.1);
+    this._suave(this.adoquin.g, s.adoquin * 0.42, 0.08);
+    this._suave(this.vibra.gain, s.adoquin * 0.34, 0.08);
+    this._suave(this.juntas.frequency, s.juntas, 0.06);
+    this._suave(this.adoquin.f, 190 + v * 3.2, 0.1);
+    this._suave(this.campo.g, s.campo * 0.34, 0.1);
+    this._suave(this.campo.f, 650 + v * 9, 0.1);
+    this._suave(this.salpica.g, s.agua * 0.1, 0.15);
     this._suave(this.viento.g, lim((v - 25) / 130) ** 1.6 * 0.6 + 0.012 + lim(((e.viento || 0) - 6) / 40) * (auto ? 0.1 : 0.22), 0.15);
     this._suave(this.viento.f, 320 + v * 6, 0.15);
     const agua = lim(e.lluvia);
@@ -198,7 +215,7 @@ export class Sonido {
       return;
     }
     if (this.pito || !this._listo()) return;
-    const { ctx } = this, g = ganancia(ctx, 0, this.busEfectos), f = filtro(ctx, 'bandpass', 1300, 0.55, g);
+    const { ctx } = this, g = ganancia(ctx, 0, this.busVivo), f = filtro(ctx, 'bandpass', 1300, 0.55, g);
     const base = 395 * (this.tamano < 0.7 ? 0.55 : 1);
     const osc = [1, 1.26].map((k) => {
       const o = ctx.createOscillator();
@@ -225,7 +242,7 @@ export class Sonido {
     if (!this._listo()) return;
     const { ctx } = this;
     if (!this.ulular) {
-      const g = ganancia(ctx, 0, this.busEfectos), aire = filtro(ctx, 'lowpass', 3000, 0.4, g);
+      const g = ganancia(ctx, 0, this.busVivo), aire = filtro(ctx, 'lowpass', 3000, 0.4, g);
       const o = ctx.createOscillator(), vaiven = ctx.createOscillator();
       o.type = 'square';
       o.frequency.value = 940;
@@ -241,12 +258,20 @@ export class Sonido {
     this._suave(this.ulular.aire.frequency, 500 + 3200 / (1 + d / 90), 0.15);
   }
 
-  paso() {
+  paso(k = 1) {
     if (!this._listo()) return;
     const t = this.ctx.currentTime;
     this.pie ^= 1;
-    chasquido(this.ctx, this.blanco, this.busEfectos, { t, dur: 0.06, g: 0.42, f: this.pie ? 620 : 540, q: 0.9 });
-    chasquido(this.ctx, this.blanco, this.busEfectos, { t: t + 0.045, dur: 0.04, g: 0.16, f: 1900, q: 0.8 });
+    chasquido(this.ctx, this.blanco, this.busEfectos, { t, dur: 0.06, g: 0.42 * k, f: this.pie ? 620 : 540, q: 0.9 });
+    chasquido(this.ctx, this.blanco, this.busEfectos, { t: t + 0.045, dur: 0.04, g: 0.16 * k, f: 1900, q: 0.8 });
+  }
+
+  // Puertas del trole: soplido de aire y dos notas. d = distancia en metros
+  puertasTrole(abre, d) {
+    if (!this._listo() || d > 60) return;
+    const { ctx, blanco, busEfectos: b } = this, t = ctx.currentTime, g = 1 / (1 + d / 9);
+    chasquido(ctx, blanco, b, { t, dur: 0.55, ataque: 0.04, g: 0.3 * g, f: abre ? 3400 : 1500, hasta: abre ? 1100 : 3000, q: 0.8 });
+    for (const [f, q] of abre ? [[659, 0], [523, 0.22]] : [[523, 0], [523, 0.2]]) tono(ctx, b, { f, t: t + 0.15 + q, dur: 0.12, g: 0.09 * g, caida: 0.15 });
   }
 
   puerta() {

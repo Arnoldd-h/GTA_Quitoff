@@ -37,7 +37,7 @@ export class Flota {
   }
   crear(tipo, x, y, z, rumbo, color = colorAlAzar()) { if (!this.m[tipo]) tipo = this.tipos()[0]; const v = new Vehiculo(tipo, this.m[tipo], color); v.x = x; v.y = y; v.z = z; v.rumbo = rumbo; this.l.push(v); return v; }
   quitar(v) { const i = this.l.indexOf(v); if (i >= 0) this.l.splice(i, 1); if (v.g) this.G.remove(v.g); v.g = null; v.muerto = true; }
-  dibujar(cam, jug, dt) {
+  dibujar(cam, jug, dt) {   // jug: el que lleva al jugador, al volante o de pasajero
     const n = {}, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), C = new THREE.Color(), no = Math.max(U.noche.value, (this.penumbra || 0) * .55); this.cola.emissiveIntensity = .08 + no * .55; this.faro.emissiveIntensity = .15 + no * 2.2; const t = performance.now() % 700 < 350; this.polR.color.setHex(t ? 0xff2020 : 0x330000); this.polA.color.setHex(t ? 0x000033 : 0x2850ff);
     if (!this.conos) this._conos(); if (!this.contacto) this.G.add(this.contacto = sombraContacto(120)); let nc = 0, ns = 0; const hay = no > .25, S2 = new THREE.Vector3();
     for (const v of this.l) {
@@ -64,7 +64,7 @@ export class Vehiculo {
   paso(dt, S, mojado) {
     const F = this.F, s = Math.sin(this.rumbo), c = Math.cos(this.rumbo), fx = s, fz = -c, dx = c, dz = s, b = this.M.batalla / 2, w = this.M.via / 2; let vf = this.vx * fx + this.vz * fz, vl = this.vx * dx + this.vz * dz; const av = Math.abs(vf);
     // suelo bajo las cuatro ruedas
-    const h = this._h || (this._h = [0, 0, 0, 0]); let capa = 0; const yr = this.y + .25; for (let i = 0; i < 4; i++) { const a = i < 2 ? b : -b, l = i % 2 ? w : -w, r = S.en(this.x + fx * a + dx * l, this.z + fz * a + dz * l, yr); h[i] = r.y; if (r.capa > capa) capa = r.capa; } this.capa = capa;
+    const h = this._h || (this._h = [0, 0, 0, 0]), pisa = this.pisa || (this.pisa = [0, 0, 0, 0]); let capa = 0; const yr = this.y + .25; for (let i = 0; i < 4; i++) { const a = i < 2 ? b : -b, l = i % 2 ? w : -w, r = S.en(this.x + fx * a + dx * l, this.z + fz * a + dz * l, yr); h[i] = r.y; pisa[i] = r.capa; if (r.capa > capa) capa = r.capa; } this.capa = capa;
     const obj = (h[0] + h[1] + h[2] + h[3]) / 4, pc = Math.atan2((h[0] + h[1] - h[2] - h[3]) / 2, b * 2), pa = Math.atan2((h[0] + h[2] - h[1] - h[3]) / 2, w * 2);
     const vyS = vf * Math.tan(pc) - vl * Math.tan(pa); this.vy -= G * dt; let y = this.y + this.vy * dt; if (y <= obj + .02 || (!this.aire && y < obj + .1 && this.vy < vyS + 1)) { const cae = vyS - this.vy; if (this.aire && cae > 3) { this.vby -= Math.min(cae, 9) * .35; this.golpe = Math.max(this.golpe, (cae - 5) * .06); } const e = obj - this.y; this.by -= Math.abs(e - vyS * dt) > .03 ? (e - vyS * dt) * .8 : 0; y = obj; this.vy = vyS; this.aire = false; } else this.aire = true; this.y = y;
     const k = this.aire ? .02 : .3; this.cab += (pc - this.cab) * k; this.alab += (pa - this.alab) * k;

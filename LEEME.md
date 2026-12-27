@@ -17,12 +17,20 @@ Si va a tirones: Esc, Opciones, y baja la calidad gráfica, la distancia de dibu
 | Acción | Teclado | Mando |
 |---|---|---|
 | Conducir o caminar | W A S D o flechas | Palanca izquierda; RT acelera, LT frena |
+| Mirar alrededor | Ratón | Palanca derecha |
+| Acercar o alejar la cámara | Rueda | |
+| Mirar atrás | V | Pulsar la palanca derecha |
 | Freno de mano (a pie, saltar) | Espacio | A o RB |
-| Correr a pie | Mayús | Pulsar la palanca izquierda |
 | Subir o bajar del vehículo | F | Y |
-| Mirar alrededor | Clic en la ciudad y mover el ratón | Palanca derecha |
+| Correr a pie | Mayús | Pulsar la palanca izquierda |
+| Caminar despacio (sí o no) | Bloq Mayús | Palanca a medias |
+| Agacharse | Z | B |
+| Mirar sobre el hombro, a pie | Botón derecho | LT |
+| Cambiar de hombro, a pie | Q | |
+| Saludar, comprar o tomar el trole | E | X, a pie |
+| Modo foto | P | |
 | Cambiar de cámara | C | Vista (Back) |
-| Bocina | H | X |
+| Bocina, en vehículo | H | X |
 | Luces | L | Cruceta arriba |
 | Cambiar de emisora o apagar la radio (en vehículo) | R | Cruceta derecha |
 | Guía a un barrio nuevo | N | Menú, Barrios |
@@ -30,7 +38,19 @@ Si va a tirones: Esc, Opciones, y baja la calidad gráfica, la distancia de dibu
 | Reaparecer en la vía | T | Cruceta izquierda |
 | Pausa | Esc | Menú (Start) |
 
-Para bajar, el vehículo tiene que ir casi parado. Puedes subir a cualquiera que esté cerca y vaya despacio. Si vas a pie y pulsas T, reapareces en un auto.
+Para bajar, el vehículo tiene que ir casi parado. Puedes subir a cualquiera que esté cerca y vaya despacio. Si vas a pie y pulsas T, reapareces en un auto como el último que manejaste.
+
+A pie, el ratón gira la cámara y el personaje camina hacia donde miras. Al empezar, el juego captura el ratón: con Esc lo sueltas y sale la pausa. Si el navegador no lo captura, haz clic en la ciudad.
+
+## Qué se puede hacer
+
+- **Tomar el trolebús**: sube a pie a un andén y pulsa E cuando se detenga una unidad. Recorre la línea de La Y a Recoleta y para en todas las estaciones. Con C cambias de vista y con E pides bajar en la próxima parada. Si esperas en el andén, el juego dice cuánto falta para el siguiente.
+- **Modo foto** (P): el juego se detiene y la cámara queda libre. Eliges hora, clima, zoom, inclinación y filtro. Las fotos van al *Álbum*, que guarda hasta 60; de ahí se descargan o se borran. Al fotografiar uno de los 18 lugares destacados, sin nada que lo tape, se desbloquea su ficha.
+- **Paseos**: cuatro rutas sin límite de tiempo por el Centro, los miradores, los parques y el norte. En cada parada sale una ficha del lugar. Si pones otro destino en el mapa, el paseo espera y retoma su guía cuando lo quitas.
+- **Personaje**: diez para elegir, seis de ellos con ropa de color a tu gusto.
+- **Garaje**: cada tipo de vehículo que manejas queda guardado. Puedes sacarlo cuando quieras y pintarlo, salvo taxis, buses y patrulleros.
+- **Partidas**: tres ranuras en el navegador y una copia en archivo para llevar el progreso a otro equipo. Las fotos y las opciones no se incluyen.
+- **La gente**: saluda con E, o compra algo en los puestos de comida, que abren de 6:30 a 21:00. En las horas pico hay más tráfico y más gente; de madrugada, casi nadie. Con lluvia salen los paraguas.
 
 ## Explorar los barrios
 
@@ -39,7 +59,7 @@ Para bajar, el vehículo tiene que ir casi parado. Puedes subir a cualquiera que
 - **Mapa**: las calles recorridas aparecen en verde. Arrastra para moverte, usa la rueda para acercar y haz clic para poner un destino.
 - Una calle cuenta cuando avanzas por ella, no cuando solo la cruzas. Las vías de servicio no cuentan.
 
-El avance se guarda en el navegador al pausar, al cambiar de ventana y al cerrar. Si abres el juego en otro navegador o en otro puerto, empiezas de cero.
+El avance se guarda en el navegador al pausar, al cambiar de ventana y al cerrar. En otro navegador o en otro puerto empiezas de cero, a menos que cargues una copia desde *Partidas*.
 
 ## Qué hay en la ciudad
 
@@ -47,7 +67,7 @@ El avance se guarda en el navegador al pausar, al cambiar de ventana y al cerrar
 - Unos 77.000 edificios, dos tercios con su contorno real tomado de Microsoft porque OpenStreetMap no los tenía.
 - 18 lugares modelados uno por uno, como la Basílica, la Virgen del Panecillo, la Plaza Grande o el estadio Atahualpa.
 - Tráfico, buses, trolebuses, autos estacionados y peatones. Se puede conducir todo lo que circula.
-- 27 andenes del trolebús, en 18 paradas de La Y a Recoleta, con su nombre y con luz por la noche. Son parte del decorado: no se puede entrar y los trolebuses pasan sin detenerse.
+- 27 andenes del trolebús, en 18 paradas de La Y a Recoleta, con su nombre y con luz por la noche. Los trolebuses paran en 26 de ellos y se puede subir como pasajero.
 - Día y noche y cuatro emisoras de radio. La hora se cambia en Opciones.
 - Clima con la pauta histórica de Quito: mañanas claras, aguaceros por la tarde, meses secos de junio a agosto, rachas de días lluviosos o secos y temporadas mejores o peores que lo normal. Hay llovizna, tormentas con truenos, algo de granizo y niebla al amanecer. El tablero muestra el tiempo y la temperatura, y a las 6:00 sale el pronóstico del día. En Opciones se puede fijar un clima o elegir otro mes.
 - Talleres (círculo verde): entra con el auto y detente. La reparación es gratis.
@@ -66,7 +86,8 @@ Real:
 Estimado:
 
 - La frecuencia de las tormentas, el granizo y la niebla.
-
+- El recorrido del trolebús: sigue las vías reales del mapa, ajustadas para que quepa en las esquinas del Centro. La espera en cada parada y el número de unidades son del juego.
+- Las fichas de los lugares: están contrastadas con prensa y guías, salvo las de la Catedral, Carondelet, la Casa de la Cultura y el traslado del Palacio de Cristal.
 - La altura de los edificios que no la tienen registrada.
 - Las fachadas y los colores.
 - La división en casas de las manzanas que solo tienen un contorno.
@@ -87,7 +108,7 @@ Inventado: rótulos de negocios, personajes, emisoras y música.
 | `blender/scripts/` | Scripts que crean esos modelos |
 | `pipeline/` | Scripts que convierten los datos reales en la ciudad |
 | `datos/` | Datos descargados e intermedios |
-| `pruebas/` | Comprobaciones de física, calles y alturas |
+| `pruebas/` | Comprobaciones de física, manejo, personaje, clima, trolebús, partidas, calles y alturas |
 | `docs/index.html` | Página de cómo se hizo: fotos reales junto a la misma vista en el juego. Se abre con doble clic |
 
 ## Actualizar la página
@@ -113,6 +134,7 @@ python pipeline/6b_marco.py 0 1
 python pipeline/7_edificios.py 0 1
 python pipeline/8_objetos.py
 python pipeline/8b_parques.py
+python pipeline/trole.py
 python pipeline/9_texturas.py
 python pipeline/10_lejana.py
 python pipeline/10_comprimir.py
@@ -137,9 +159,13 @@ La lista está al principio de `pipeline/paradas.py`: nombre, tamaño del andén
 
 ```
 python pipeline/paradas.py pon
+python pipeline/trole.py
+node pruebas/trole.mjs
 npm run build
 ```
 
+- `pipeline/trole.py` calcula el recorrido de los trolebuses por las paradas nuevas, escribe `src/juego/trole-datos.js` y aparta los postes, señales y árboles que quedan en su camino. `pruebas/trole.mjs` comprueba que pare en todas, que no roce muros, andenes ni objetos y que dos unidades se cedan el paso donde no caben.
+- Las salidas de Santo Domingo, Montúfar y La Y, con la curva pegada al andén, están trazadas punto por punto en `CURVAS`, dentro de `pipeline/trole.py`. Si mueves una de esas paradas, hay que volver a trazarla.
 - `python pipeline/paradas.py`, sin `pon`, muestra dónde queda cada andén y no cambia nada.
 - Los árboles, faroles o letreros que estorban a un andén se quitan. Si luego lo mueves, no vuelven solos: hay que pasar `8_objetos.py`.
 - El modelo se rehace con `python blender/bl.py blender/scripts/mobiliario_urbano.py parada_trole parada_trole_c` y después `python blender/scripts/mobiliario_comprobar.py`. Los rótulos con los nombres, con `python blender/scripts/mobiliario_texturas.py paradas`.
@@ -152,6 +178,7 @@ El juego usa texturas comprimidas para la tarjeta gráfica (`public/assets/tex/`
 |---|---|---|
 | Suelo: asfalto, adoquín, aceras, césped | `datos/suelo1k/` | `python pipeline/9_texturas.py` y luego `python pipeline/10_comprimir.py s x` |
 | Fachadas y tejados (26, numerados del 00 al 25) | `datos/fachadas2k/` | `python blender/bl.py blender/scripts/fachadas_capas.py 05`, `python blender/scripts/fachadas_post.py 05` y `python pipeline/10_comprimir.py f 05` |
+| Personas: tela, piel y pelo | Los pinta el propio script | `python blender/scripts/peatones_texturas.py` |
 | Lugares modelados: piedra, teja, madera | `datos/hitos1k/` | `python blender/scripts/hitos_texturas.py 1024` y luego `python pipeline/11_hitos.py t` |
 
 - Con números solo se rehacen esas capas; sin números, todas.

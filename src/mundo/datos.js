@@ -53,19 +53,33 @@ export class Suelo {
   /** Altura transitable mas alta que no quede mas de `sube` por encima de y. Devuelve this.r = {y, capa, tramo, lat, i} */
   en(x, z, y, sube = 1.3) {
     const r = this.r || (this.r = {}), c = this.clase(x, z); let yt = this.relieve(x, z); if (c > 2) yt += .15;
-    r.y = -1e9; r.tramo = null; r.capa = c < 0 ? 6 : c; let corte = false;
+    r.y = -1e9; r.tramo = null; r.capa = c < 0 ? 6 : c; let corte = false, ut = null, ui = 0, uy = 0, ud = 0, us = 0, un = 0, um = 0;
     const l = this.cajon.get(clave(Math.floor(x / CELDA_D), Math.floor(z / CELDA_D)));
     if (l) for (let m = 0; m < l.length; m += 2) {
       const t = this.desniv[l[m]], i = l[m + 1], p = t.p, ax = p[i * 3], az = p[i * 3 + 2], dx = p[i * 3 + 3] - ax, dz = p[i * 3 + 5] - az, L2 = dx * dx + dz * dz;
-      let s = ((x - ax) * dx + (z - az) * dz) / L2; if (s < -.12 || s > 1.12) continue; s = Math.min(1, Math.max(0, s));
+      let s = ((x - ax) * dx + (z - az) * dz) / L2;
+      if (s < -.12 || s > 1.12) {   // esquina de fuera de una union en angulo, que no cubre ninguno de los dos tramos: vale si lo demas que hay esta en otro nivel
+        const j = s < 0 ? i : i + 1; if (j === 0 || j === p.length / 3 - 1) continue; const ex = x - p[j * 3], ez = z - p[j * 3 + 2], e = ex * ex + ez * ez, la = ex * -dz + ez * dx, w = la < 0 ? t.l : t.r, li = w ? w[j] : t.a, h = p[j * 3 + 1];
+        if (e < li * li && h <= y + sube && (!ut || h > uy)) { ut = t; ui = i; uy = h; us = li; ud = Math.sqrt(e); un = ex / (ud || 1); um = ez / (ud || 1); } continue;
+      }
+      s = Math.min(1, Math.max(0, s));
       const L = Math.sqrt(L2), lat = ((x - ax) * -dz + (z - az) * dx) / L, w = lat < 0 ? t.l : t.r, lim = w ? w[i] + (w[i + 1] - w[i]) * s : t.a; if (Math.abs(lat) > lim) continue;
       const yy = p[i * 3 + 1] + (p[i * 3 + 4] - p[i * 3 + 1]) * s;
       if (t.k[i + 1] === 'z') corte = true;
       if (yy <= y + sube && yy > r.y) { r.y = yy; r.tramo = t; r.lat = lat; r.lim = lim; r.nx = -dz / L; r.nz = dx / L; r.i = i; r.tipo = t.k[i + 1]; r.capa = 0; }
     }
+    if (ut && uy > r.y + 1.3 && !this._cubre(ut, l, x, z)) { r.y = uy; r.tramo = ut; r.lat = ud; r.lim = us; r.nx = un; r.nz = um; r.i = ui; r.tipo = ut.k[ui + 1]; r.capa = 0; if (r.tipo === 'z') corte = true; }   // el costado se mide desde el vertice
     if (!corte && yt <= y + sube && yt > r.y) { r.y = yt; r.tramo = null; r.capa = c < 0 ? 6 : c; }
     if (r.y < -1e8) { if (corte && l) { r.y = y; } else { r.y = yt; } r.tramo = null; }
     return r;
+  }
+  /** true si algun tramo de t pasa por el punto, a la altura que sea. */
+  _cubre(t, l, x, z) {
+    for (let m = 0; m < l.length; m += 2) {
+      if (this.desniv[l[m]] !== t) continue; const i = l[m + 1], p = t.p, ax = p[i * 3], az = p[i * 3 + 2], dx = p[i * 3 + 3] - ax, dz = p[i * 3 + 5] - az, L2 = dx * dx + dz * dz; let s = ((x - ax) * dx + (z - az) * dz) / L2; if (s < -.12 || s > 1.12) continue;
+      s = Math.min(1, Math.max(0, s)); const lat = ((x - ax) * -dz + (z - az) * dx) / Math.sqrt(L2), w = lat < 0 ? t.l : t.r; if (Math.abs(lat) <= (w ? w[i] + (w[i + 1] - w[i]) * s : t.a)) return true;
+    }
+    return false;
   }
   // --- edificios
   ponEdificios(ix, iz, cp, cn, cy) {

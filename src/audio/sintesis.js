@@ -38,6 +38,20 @@ export function saturador(ctx, fuerza, destino) {
   return n;
 }
 
+// Rodadura: cuánto suena cada superficie según lo que pisa cada rueda. Solo cuentas, para poder probarla sin sonido.
+// pisa: capa de suelo bajo las cuatro ruedas, o null en el aire. 2 adoquín; 4 lote, 5 césped, 6 tierra; lo demás, liso.
+export function rodadura(pisa, kmh, mojado = 0) {
+  const s = { liso: 0, adoquin: 0, campo: 0, agua: 0, juntas: 8 }, sube = (a, b) => Math.max(0, Math.min(1, (kmh - a) / (b - a)));
+  if (!pisa) return s;
+  for (const c of pisa) s[c === 2 ? 'adoquin' : c >= 4 && c <= 6 ? 'campo' : 'liso'] += 0.25;
+  s.agua = mojado * (s.liso + s.adoquin) * sube(12, 85);
+  s.liso *= sube(0, 90) * (1 - 0.4 * mojado);
+  s.adoquin *= sube(2, 48);
+  s.campo *= sube(3, 45);
+  s.juntas = Math.max(8, Math.min(62, kmh / 3.6 / 0.24));        // una junta cada 24 cm
+  return s;
+}
+
 // Bucle de ruido permanente con ganancia propia (empieza en silencio).
 export function bucle(ctx, buffer, destino, desfase = 0) {
   const g = ganancia(ctx, 0, destino);

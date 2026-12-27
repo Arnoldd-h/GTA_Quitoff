@@ -40,7 +40,7 @@ const HTML_MENU = `<div class="iu-menu" role="dialog" aria-modal="true" hidden>
 
 export class Interfaz {
   constructor(contenedor, mapa, retornos = {}) {
-    const f = this.f = { alCambiarOpcion: nada, alEmpezar: nada, alReanudar: nada, alPonerDestino: nada, alReaparecer: nada, alBarrio: nada, alListar: () => null, ...retornos };
+    const f = this.f = { alCambiarOpcion: nada, alEmpezar: nada, alReanudar: nada, alPonerDestino: nada, alReaparecer: nada, alBarrio: nada, alPanel: nada, alListar: () => null, ...retornos };
     this.opciones = leerOpciones();
     this.destino = null;
     this.trazo = null;
@@ -60,6 +60,7 @@ export class Interfaz {
       mapaGrande: (caja) => new MapaGrande(caja, this.teselas, mapa, (d, nombre) => this._ponerDestino(d, nombre)),
       alCambiar: (clave, valor) => this.opcion(clave, valor),
       alListar: () => f.alListar(),
+      alPanel: (id, seccion) => f.alPanel(id, seccion),
       alBarrio: (i, viaja) => { const inicio = this.menu.modo === 'inicio'; this._cerrarMenu(); f.alBarrio(i, viaja); inicio ? f.alEmpezar() : f.alReanudar(); },
       alAccion: (id) => {
         if (id === 'jugar') { this._cerrarMenu(); f.alEmpezar(); }
@@ -125,6 +126,30 @@ export class Interfaz {
   mensaje(texto, opciones) { this.hud.mensaje(texto, opciones); }
   titular(texto, subtitulo) { this.hud.titular(texto, subtitulo); }
   ayuda(texto) { this.hud.ayuda(texto); }
+  ficha(nombre, texto, paso, ms) {         // en modo foto el tablero está oculto: se enseña solo la ficha
+    this.hud.ficha(nombre, texto, paso, ms);
+    this._prestado('.iu-ficha', ms);
+  }
+  aviso(texto, bien = true) { this.hud.mensaje(texto, { tipo: bien ? 'exito' : 'alerta', ms: 2600 }); this._prestado('.iu-mensajes', 2600); }
+  _prestado(sel, ms) {
+    if (!this.hud.raiz.hidden) return;
+    const P = this.prestados || (this.prestados = new Map());
+    let q = P.get(sel);
+    if (!q) {
+      const n = this.hud.raiz.querySelector(sel), capa = this.raiz.querySelector('.iu-foto');
+      if (!n || !capa) return;
+      P.set(sel, q = { n, sitio: n.parentNode, tras: n.nextSibling });
+      capa.append(n);
+    }
+    clearTimeout(q.t);
+    q.t = setTimeout(() => this.devolver(sel), ms + 500);
+  }
+  /** Devuelve al tablero lo que se prestó al modo foto. */
+  devolver(sel) {
+    for (const [k, q] of this.prestados || []) if (!sel || k === sel) { clearTimeout(q.t); q.sitio.insertBefore(q.n, q.tras && q.tras.parentNode === q.sitio ? q.tras : null); this.prestados.delete(k); }
+  }
+  /** Cierra el menú y vuelve al juego, o lo empieza si aún no había empezado. */
+  volver() { const inicio = this.menu.modo === 'inicio'; this._cerrarMenu(); inicio ? this.f.alEmpezar() : this.f.alReanudar(); }
   emisora(nombre) {                       // rótulo de radio con frase del locutor; recuerda la elección
     this.hud.emisora(nombre);
     this.opciones.radio = nombre;
