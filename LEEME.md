@@ -10,7 +10,7 @@ Haz doble clic en `Jugar.bat`. Necesita [Node.js](https://nodejs.org). Se abre u
 
 También puedes escribir `node jugar.mjs` en esta carpeta. El juego queda en `http://localhost:5190/`. Si ese puerto está ocupado, usa el siguiente libre y lo muestra en la ventana.
 
-Si va a tirones: Esc, Opciones, y baja la calidad gráfica, la distancia de dibujado o el tráfico. Las texturas de cada nivel de calidad se cargan al volver a abrir el juego. En un portátil con dos tarjetas gráficas, pide a Windows que el navegador use la dedicada (Configuración, Pantalla, Gráficos).
+Si va a tirones: Esc, Opciones, y baja la calidad gráfica, la distancia de dibujado o el tráfico. *Mostrar cuadros por segundo* te dice si mejora. Las texturas de cada nivel de calidad se cargan al volver a abrir el juego. En un portátil con dos tarjetas gráficas, pide a Windows que el navegador use la dedicada (Configuración, Pantalla, Gráficos).
 
 ## Controles
 
@@ -88,6 +88,7 @@ Estimado:
 - La frecuencia de las tormentas, el granizo y la niebla.
 - El recorrido del trolebús: sigue las vías reales del mapa, ajustadas para que quepa en las esquinas del Centro. La espera en cada parada y el número de unidades son del juego.
 - Las fichas de los lugares: están contrastadas con prensa y guías, salvo las de la Catedral, Carondelet, la Casa de la Cultura y el traslado del Palacio de Cristal.
+- La pendiente de algunas calles de ladera: los datos de elevación les daban cuestas imposibles, de más del 36 %, y se rebajaron a cerca del 29 %.
 - La altura de los edificios que no la tienen registrada.
 - Las fachadas y los colores.
 - La división en casas de las manzanas que solo tienen un contorno.
@@ -134,6 +135,7 @@ python pipeline/6b_marco.py 0 1
 python pipeline/7_edificios.py 0 1
 python pipeline/8_objetos.py
 python pipeline/8b_parques.py
+python pipeline/4d_rasantes.py
 python pipeline/trole.py
 python pipeline/9_texturas.py
 python pipeline/10_lejana.py
@@ -145,6 +147,7 @@ npm run build
 - `4b_huellas.py` añade huellas reales de edificios donde OpenStreetMap no las tiene.
 - `4c_retoques.py` corrige a mano lo que no cuadraba con las fotos: quita casas que no existen, baja las casetas de los parques y marca las plazas de piedra. Al terminar dice qué zonas hay que rehacer.
 - `8b_parques.py` pone los árboles, setos, faroles y bancas de La Carolina, la Plaza Grande y otros sitios comparados con fotos. Se puede repetir: antes de empezar quita lo que él mismo había puesto.
+- `4d_rasantes.py` rebaja las calles de ladera que salían con pendientes imposibles. Suaviza el relieve solo debajo de ellas y mueve a la misma altura las marcas, los objetos y el tráfico; en planta no cambia nada. Se puede repetir. Al terminar escribe en `datos/teselas_rasantes.txt` las zonas que hay que rehacer con `6_suelo.py t`, `6b_marco.py t` y `7_edificios.py t`, y después `10_lejana.py`. `quito_ciudad.blend` no lleva este cambio hasta que se rehace.
 - `6b_marco.py` calcula, metro a metro, dónde está el centro de cada calle y a qué distancia quedan el bordillo y las paredes. De ahí salen las rodadas, las grietas, los parches y las tapas de alcantarilla.
 - En `6_suelo.py`, `6b_marco.py` y `7_edificios.py`, `0 1` significa "todo en un solo proceso". Para repartirlo en dos ventanas, usa `0 2` en una y `1 2` en la otra.
 - La ciudad de Blender se rehace aparte: `python blender/scripts/ciudad_datos.py` y luego `blender -b --factory-startup -P blender/scripts/ciudad.py`. Es una versión simple, con colores lisos; las fachadas y los objetos de la calle solo están en el juego.

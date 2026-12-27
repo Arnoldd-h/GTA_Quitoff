@@ -58,12 +58,12 @@ async function pinta(c, ancho) {
   C.rotation.set(c.p * RAD, -c.r * RAD, (c.a || 0) * RAD);
   C.updateProjectionMatrix();
   C.updateMatrixWorld(true);
-  J.hitos.actualizar(C.position);
+  J.hitos.actualizar(C.position); J.obj.recorta(C); J.ciudad._lejanas(C); J.gente.dibujar(C);
   if (c.alto) for (const h of J.hitos.l) if (h.b) { h.a.visible = true; h.b.visible = false; }
   J.flota.dibujar(C.position, J.auto, 0);
   J.auto.g.visible = false;
   J.cielo.actualizar(J.foco(), C, C.position.clone().set(0, 0, 0), 0);
-  J.R.render(J.escena, C);
+  J.pinta();
   return J.R.domElement;
 }
 
@@ -75,7 +75,7 @@ export async function vista(clave) {
     copia.width = w;
     copia.height = Math.round(w / c.proporcion);
     g.imageSmoothingQuality = 'high';
-    J.R.render(J.escena, J.C);
+    J.pinta();
     g.drawImage(lienzo, 0, 0, copia.width, copia.height);
     salida.push([`${clave}-${w}.webp`, await new Promise((r) => copia.toBlob(r, 'image/webp', .78))]);
   }

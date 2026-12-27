@@ -5,6 +5,7 @@ import { cargarTexturas } from './mundo/texturas.js';
 import { Cielo } from './mundo/cielo.js';
 import { Objetos, Placas } from './mundo/objetos.js';
 import { Hitos } from './mundo/hitos.js';
+import { Bordes, escalar } from './mundo/bordes.js';
 import { Explora } from './juego/explora.js';
 import { Grafo } from './juego/grafo.js';
 import { Flota, Vehiculo, FICHAS } from './juego/vehiculo.js';
@@ -34,7 +35,7 @@ async function iniciar() {
   const mapa = J.mapa = await json('ciudad/mapa.json'); let op;
   const ui = J.ui = new Interfaz(capa, mapa, { alCambiarOpcion: (k, v) => opcion(k, v), alEmpezar: () => jugar(), alReanudar: () => jugar(), alPonerDestino: (d) => { J.destino = d; J.trD = 0; if (!d && !J.mis.act) J.trazo = null; }, alReaparecer: () => reaparecer(), alBarrio: (i, viaja) => { const b = J.exp.B.find((q) => q.i === i); if (!b) return; if (viaja) { const d = J.exp.llegada(b); J.ui.irA(null); reaparecer(d.x, d.z); } else J.exp.guia(b); }, alListar: () => J.exp.lista(), alPanel: (id, s) => { if (J.paneles) id && s ? J.paneles.abre(id, s) : J.paneles.cierra(); } }); op = ui.opciones; ui.carga(.02, 'Trazando las calles');
   const son = J.son = new Sonido(); capa.addEventListener('interfaz:sonido', (e) => son.ui(e.detail));
-  const R = J.R = new THREE.WebGLRenderer({ canvas: lienzo, antialias: op.calidad !== 'baja', powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.02; R.info.autoReset = true;
+  const R = J.R = new THREE.WebGLRenderer({ canvas: lienzo, antialias: op.calidad === 'alta', powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.02; R.info.autoReset = false; if (op.calidad === 'media') J.bordes = new Bordes(R);
   lienzo.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ui.mensaje('La gráfica se reinició. Recarga la página para seguir.', { tipo: 'alerta', ms: 20000 }); });
   const E = J.escena = new THREE.Scene(), C = J.C = new THREE.PerspectiveCamera(62, 1, .25, 30000); C.rotation.order = 'YXZ';
   const suelo = J.suelo = await new Suelo().cargar(); ui.carga(.08, 'Levantando el relieve'); const tr = await json('ciudad/trafico.json'); const grafo = J.grafo = new Grafo(tr); await cargarTexturas(R, op.calidad, Math.min(op.calidad === 'alta' ? 8 : 4, R.capabilities.getMaxAnisotropy()), (p) => ui.carga(.08 + p * .3, 'Pintando fachadas'));
@@ -49,7 +50,7 @@ async function iniciar() {
 }
 function medir() { const w = innerWidth, h = innerHeight, q = J.ui.opciones.calidad; J.R.setPixelRatio(Math.min(devicePixelRatio, q === 'alta' ? 1.5 : 1) * (q === 'baja' ? .75 : 1) * J.escala); J.R.setSize(w, h, false); J.C.aspect = w / h; J.C.updateProjectionMatrix(); }
 function opcion(k, v) {
-  if (!J.cielo) return; if (k === 'distancia') { J.ciudad.radio = v; J.obj.radioArbol = Math.min(520, v * .75); } else if (k === 'sombras') { J.cielo.sombras(v); } else if (k === 'trafico') { J.trafico.densidad = v * 1.4; J.gente.densidad = .3 + v; } else if (k === 'hora') { if (v !== 'dinamica') J.cielo.hora = v; J.horaFija = v !== 'dinamica'; } else if (k === 'clima') J.clima.modo = v; else if (k === 'epoca') J.clima.ponEpoca(v); else if (k === 'volumen') J.son.volumen(v); else if (k === 'radio') J.son.radio(v); else if (k === 'sensibilidad') J.sens = v; else if (k === 'raton') J.cam.sens = v; else if (k === 'invertir') J.entrada.invertir = v; else if (k === 'camara') { const m = { cercana: 0, media: 0, lejana: 1, interior: 2 }[v]; if (J.viaje) J.trole.modo0 = m; else J.cam.modo = m; J.cam.extra = v === 'media' ? 1 : 0; }
+  if (!J.cielo) return; if (k === 'distancia') { J.ciudad.radio = v; J.obj.radioArbol = Math.min(520, v * .75); } else if (k === 'sombras') { J.cielo.sombras(v); } else if (k === 'trafico') { J.trafico.densidad = v * 1.4; J.gente.densidad = .3 + v; } else if (k === 'hora') { if (v !== 'dinamica') J.cielo.hora = v; J.horaFija = v !== 'dinamica'; } else if (k === 'clima') J.clima.modo = v; else if (k === 'epoca') J.clima.ponEpoca(v); else if (k === 'volumen') J.son.volumen(v); else if (k === 'radio') J.son.radio(v); else if (k === 'sensibilidad') J.sens = v; else if (k === 'raton') J.cam.sens = v; else if (k === 'invertir') J.entrada.invertir = v; else if (k === 'cuadros') J.ui.hud.cuadros = v; else if (k === 'camara') { const m = { cercana: 0, media: 0, lejana: 1, interior: 2 }[v]; if (J.viaje) J.trole.modo0 = m; else J.cam.modo = m; J.cam.extra = v === 'media' ? 1 : 0; }
   else if (k === 'calidad') { const s = J.cielo.sol.shadow, n = v === 'alta' ? 2048 : v === 'media' ? 1536 : 1024; if (s.mapSize.x !== n) { s.mapSize.set(n, n); if (s.map) { s.map.dispose(); s.map = null; } } medir(); if (J.calidad0 && J.calidad0 !== v) J.ui.mensaje('Las texturas nuevas se cargan al reiniciar el juego', { tipo: 'info', ms: 4000 }); J.calidad0 = J.calidad0 || v; }
 }
 J.foco = () => (J.modo === 'auto' ? J.auto : J.pie); J.camInfo = () => ({ x: J.C.position.x, z: J.C.position.z, r: J.C.rotation.y });
@@ -85,9 +86,11 @@ function tic(dt, dibuja = true) {
     interfaz(dt, f);
   } else if (J.estadoJuego === 'inicio') { const f = J.foco(); J.giroI = (J.giroI || 0) + dt * .07; const a = J.giroI, libre = 13 * J.suelo.rayo(f.x, f.z, f.x + Math.sin(a) * 13, f.z + Math.cos(a) * 13, f.y + 1.8) - .8, d = J.dI = Math.max(3.6, Math.min(libre, (J.dI ?? 13) + (13 - (J.dI ?? 13)) * Math.min(1, dt * .8))); const x = f.x + Math.sin(a) * d, z = f.z + Math.cos(a) * d; J.C.position.set(x, Math.max(f.y + 3.2, J.suelo.relieve(x, z) + 1.6), z); J.C.lookAt(f.x, f.y + 1.3, f.z); J.trafico.actualizar(dt, J.auto, f, J.camInfo(), J.obj, J.gente.l, f); J.gente.actualizar(dt, f, J.camInfo(), [], () => {}); }
   else if (J.estadoJuego === 'foto') J.foto.actualizar(dt, J.simula ? { x: 0, y: 0, cx: 0, cy: 0, zoom: 0, pul: new Set(), ...J.simula } : J.entrada.leer(dt));
-  if (J.estadoJuego === 'pausa' && !J.simula) return; const f = J.foco(); J.ciudad.actualizar(f.x, f.z, f.vx || 0, f.vz || 0); J.obj.actualizar(f.x, f.z, dt); J.placas.actualizar(f.x, f.z); J.hitos.actualizar(J.C.position); const fi = J.estadoJuego === 'foto' ? 0 : dt; J.flota.dibujar(J.C.position, J.auto || (J.viaje && J.viaje.v), fi); J.gente.dibujar(J.C); faros(f); J.cielo.actualizar(f, J.C, velo.set(f.vx || 0, 0, f.vz || 0), dt); if (dibuja) { J.R.render(J.escena, J.C); ritmo(dt); } restaura(medio);
+  if (J.estadoJuego === 'pausa' && !J.simula) return; const f = J.foco(); J.ciudad.actualizar(f.x, f.z, f.vx || 0, f.vz || 0, J.C); J.obj.actualizar(f.x, f.z, dt, J.C); J.placas.actualizar(f.x, f.z); J.hitos.actualizar(J.C.position); const fi = J.estadoJuego === 'foto' ? 0 : dt; J.flota.dibujar(J.C.position, J.auto || (J.viaje && J.viaje.v), fi); J.gente.dibujar(J.C); faros(f); J.cielo.actualizar(f, J.C, velo.set(f.vx || 0, 0, f.vz || 0), dt); if (dibuja) { J.pinta(); ritmo(dt); } restaura(medio);
 }
 const velo = new THREE.Vector3(); J.tic = tic;
+/** Dibuja la escena y, en calidad media, suaviza los bordes. */
+J.pinta = () => { J.R.info.reset(); J.R.render(J.escena, J.C); if (J.bordes) J.bordes.aplica(); };
 /** Avanza el reloj y lleva el cielo, el trafico y la gente hacia el tiempo que toca. Una hora del juego dura un minuto. */
 function tiempo(dt, ya = false) {
   const cie = J.cielo, cl = J.clima, h0 = cie.hora; if (!J.horaFija) { cie.hora = (h0 + dt / 60) % 24; if (cie.hora < h0) cl.siguienteDia(); if (h0 < 6 && cie.hora >= 6 && cl.modo === 'dinamico') J.ui.mensaje(cl.parte(), { tipo: 'info', ms: 9000 }); }
@@ -97,8 +100,8 @@ function tiempo(dt, ya = false) {
   J.trafico.cuidado = 1 - .22 * Math.max(cie.lluvia, cie.niebla); J.gente.lluvia = cie.lluvia; J.flota.penumbra = Math.max(cie.niebla, cie.lluvia > .5 ? .5 : 0);
 }
 function faros(f) { const on = J.modo === 'auto' && (J.luces ?? (U.noche.value > .3 || J.cielo.lluvia > .6 || J.cielo.niebla > .3)); const L = J.faros; L.intensity = on ? 90 : 0; if (!on) return; const s = Math.sin(f.rumbo), c = -Math.cos(f.rumbo), a = f.M.largo / 2; L.position.set(f.x + s * a, f.y + .8, f.z + c * a); L.target.position.set(f.x + s * (a + 22), f.y + Math.tan(f.cab) * 22 - .6, f.z + c * (a + 22)); }
-function ritmo(dt) { // resolucion adaptable: baja si no llega a 27 cps, sube si sobra
-  if (J.sinEscala) return; J.md = (J.md ?? dt) * .95 + dt * .05; J.te = (J.te || 0) + dt; if (J.te < 2.5 || document.hidden) return; J.te = 0; const e = J.escala; if (J.md > .037 && e > .6) J.escala = Math.max(.6, e - .1); else if (J.md < .0185 && e < 1) J.escala = Math.min(1, e + .05); if (e !== J.escala) medir();
+function ritmo(dt) { // resolucion adaptable
+  if (J.sinEscala) return; J.md = (J.md ?? dt) * .95 + dt * .05; if (document.hidden) return; const e = escalar(J.esc || (J.esc = { e: J.escala }), J.md, dt); if (e !== J.escala) { J.escala = e; medir(); }
 }
 function interfaz(dt, f) {
   J.tn = (J.tn || 0) - dt; if (J.tn <= 0) { J.tn = .35; const p = J.grafo.proyecta(f.x, f.z, 28, f.y); if (p && p.a.nombre) J.calle = p.a.nombre.replace(/^Avenida /, 'Av. '); const b = J.exp.en(f.x, f.z); J.barrio = b ? `${b.n}, ${J.exp.pct(b)} % recorrido` : 'Quito'; J.mar = J.mis.marcas();

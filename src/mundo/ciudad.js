@@ -47,7 +47,7 @@ export function materiales() {
       else if(capaS==3.){ vec2 id=floor(um), h=h2(id+floor(sem*97.)), k=floor(h*4.); if(k.x==2.&&k.y==2.&&fract(h.x*91.7)>.35) k.x=3.; uvS=(um-id+k)/4.; tono=.92+.16*fract(h.x*7.3+h.y); }
       else if(capaS==4.){ vec2 id=floor(um/3.), h=h2(id+floor(sem*97.)); uvS=(um/3.-id+floor(h*2.))/2.; tono=.93+.14*fract(h.x*7.3+h.y); }
       gx/=e; gy/=e; vec3 co=textureGrad(sueC,vec3(uvS,capaS),gx,gy).rgb*tono; fuN=.85; float seco=capaS<1.5?.05:.02;
-      if(capaS==5.||capaS==6.){ mat2 g2=mat2(.289,.229,-.229,.289); co=mix(co,textureGrad(sueC,vec3(g2*uvS+.3,capaS),g2*gx,g2*gy).rgb,.30+.40*smoothstep(.42,.58,rz.z)); co*=.72+.56*rz.x; co=mix(co,co*vec3(1.35,1.12,.72),smoothstep(.45,.72,rz.y)*.65); co*=.86+.28*rz.w; }
+      if(capaS==5.||capaS==6.){ mat2 g2=mat2(.289,.229,-.229,.289); if(dc<150.) co=mix(co,textureGrad(sueC,vec3(g2*uvS+.3,capaS),g2*gx,g2*gy).rgb,(.30+.40*smoothstep(.42,.58,rz.z))*(1.-smoothstep(100.,150.,dc))); co*=.72+.56*rz.x; co=mix(co,co*vec3(1.35,1.12,.72),smoothstep(.45,.72,rz.y)*.65); co*=.86+.28*rz.w; }
       else co*=.86+.28*rz.y;
       float cerca=1.-smoothstep(105.,165.,dc);
       if(hay>.5&&via&&de<.05){
@@ -62,11 +62,12 @@ export function materiales() {
       if(!pared){ float b=exp(-dp*2.6)*cerca; co=mix(co,co*vec3(.70,.64,.55),clamp(b*1.4*(.35+rz.z),0.,1.)); co*=1.-.40*b; }
       charco=0.; bool duro=capaS<4.5||capaS==7.||capaS>11.5; if(mojado>.01&&duro&&!pared){ vec4 r2=texture(ruido,vP.xz/31.+.37); charco=smoothstep(0.,.022,r2.x*.6+r2.w*.4+(via&&hay>.5?.13*smoothstep(-1.2,-.1,de):0.)-mix(.86,.60,smoothstep(.9960,.9994,nw.y)))*mojado*cerca; fuN*=1.-.93*charco; co*=1.-.28*charco; }   // charcos solo en lo llano y junto al bordillo
       brillo=mojado*(duro?.34:.08); brillo=mix(brillo,1.,charco); if(capaS==10.) brillo=1.; co*=1.-.42*mojado*(capaS>9.5&&capaS<11.5?0.:1.); brillo=max(brillo,seco); diffuseColor.rgb*=co;`,
-    normal: `{ vec2 t=(textureGrad(sueN,vec3(uvS,capaS),gx,gy).xy*2.-1.)*fuN*(1.-mojado*.5*step(capaS,4.5)); if(bord) t*=.6; if(capaS==10.){ vec2 o1=texture(ruido,vP.xz/13.+tiempo*vec2(.010,.006)).xy-.5, o2=texture(ruido,vP.zx/5.1-tiempo*vec2(.013,-.009)).zw-.5, o3=texture(ruido,vP.xz/1.9+tiempo*vec2(-.03,.02)).wx-.5; float dc=length(vP-cameraPosition); t=(o1*.10+o2*.16+o3*.30*exp(-dc*.03))*.55/(1.+dc*.012); }
+    normal: `{ float dl=length(vP-cameraPosition), lej=1.-smoothstep(80.,125.,dl); vec2 t=vec2(0.); if(lej>0.) t=(textureGrad(sueN,vec3(uvS,capaS),gx,gy).xy*2.-1.)*fuN*lej*(1.-mojado*.5*step(capaS,4.5));   // de lejos el relieve del suelo no se distingue
+      if(bord) t*=.6; if(capaS==10.){ vec2 o1=texture(ruido,vP.xz/13.+tiempo*vec2(.010,.006)).xy-.5, o2=texture(ruido,vP.zx/5.1-tiempo*vec2(.013,-.009)).zw-.5, o3=texture(ruido,vP.xz/1.9+tiempo*vec2(-.03,.02)).wx-.5; float dc=length(vP-cameraPosition); t=(o1*.10+o2*.16+o3*.30*exp(-dc*.03))*.55/(1.+dc*.012); }
       vec3 n2=normalize(Tw*t.x+Bw*t.y+nw*sqrt(max(.12,1.-dot(t,t)))); normal=normalize((viewMatrix*vec4(n2,0.)).xyz); }`,
     emite: 'if(capaS==11.) totalEmissiveRadiance+=vec3(1.,.88,.62)*1.5; if(noche>.01) totalEmissiveRadiance+=diffuseColor.rgb*farolas(vP,nw)*noche*(1.+mojado)*1.5;',
     fin: `{ vec3 vd=normalize(vP-cameraPosition); vec3 nn=normalize(mix(nw,normalize((vec4(normal,0.)*viewMatrix).xyz),capaS==10.?1.:.25)); float f=pow(1.-max(dot(-vd,nn),0.),4.5); vec3 rf=reflect(vd,nn); outgoingLight=mix(outgoingLight,cieloEn(rf)*(capaS==10.?1.:mix(.26,.95,smoothstep(.06,.52,rf.y))),clamp(brillo*(.045+.86*f),0.,.92)); }`,   // en la calle, a ras de suelo se reflejan las casas, no el cielo
-  }, 'suelo3');
+  }, 'suelo4');
   const pared = (cerca) => {
     const m = parchar(new THREE.MeshLambertMaterial(), {
       vp: 'attribute float capa, semilla; attribute vec2 uvf; attribute vec4 tinte; uniform vec3 corte; uniform float esCerca; varying float vCapa, vSem, vIx; varying vec2 vUvf; varying vec3 vTin, vP, vNw;', v: 'vCapa=capa; vIx=corte.z<.5?capa:esCerca>.5?capa-corte.x:capa<corte.x?capa:capa-corte.y; vSem=semilla; vUvf=uvf/512.; vTin=tinte.rgb; vP=(modelMatrix*vec4(transformed,1.)).xyz; vNw=normal;',
@@ -149,8 +150,10 @@ export class Ciudad {
     const [l, e] = await Promise.all([binario('ciudad/lejana.bin'), binario('ciudad/lejos.bin')]), S = this.suelo, M = this.mats;
     for (const [ini, cnt] of l.extra.grupos) {
       const g = new THREE.BufferGeometry(); entrelazado(g, l.p.slice(ini * 80, (ini + cnt) * 80), [['position', 3], ['tes', 1]]); g.setAttribute('tinte', new THREE.BufferAttribute(l.c.slice(ini * 80, (ini + cnt) * 80), 4, true));
-      const I = new Uint32Array(cnt * 30); for (let q = 0; q < cnt * 5; q++) I.set([q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3], q * 6); g.setIndex(new THREE.BufferAttribute(I, 1));
-      const m = new THREE.Mesh(g, M.lejana); m.renderOrder = 2; m.scale.setScalar(l.extra.esc); m.matrixAutoUpdate = false; m.updateMatrix(); this.escena.add(m);
+      // cada caja, de mayor a menor: de lejos basta con dibujar las primeras
+      const X = l.p, tam = new Float32Array(cnt), tes = new Int16Array(cnt), or = new Uint32Array(cnt); for (let q = 0; q < cnt; q++) { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; const o = (ini + q) * 80; for (let v = 0; v < 20; v++) for (let j = 0; j < 3; j++) { const w = X[o + v * 4 + j]; if (w < a[j]) a[j] = w; if (w > b[j]) b[j] = w; } tam[q] = Math.max(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2])) * l.extra.esc; tes[q] = X[o + 3]; or[q] = q; } or.sort((a, b) => tam[b] - tam[a]);
+      g.setIndex(new THREE.BufferAttribute(new Uint32Array(cnt * 30), 1).setUsage(THREE.DynamicDrawUsage));
+      const m = new THREE.Mesh(g, M.lejana); m.visible = false; g.computeBoundingSphere(); (this.cajas || (this.cajas = [])).push({ m, g, tam, tes, or, toca: new Set(tes), n: 0, corte: new Float32Array(cnt), sucio: true, c: g.boundingSphere.center.clone().multiplyScalar(l.extra.esc), r: g.boundingSphere.radius * l.extra.esc }); m.renderOrder = 2; m.scale.setScalar(l.extra.esc); m.matrixAutoUpdate = false; m.updateMatrix(); this.escena.add(m);
     }
     M.lejana.side = THREE.DoubleSide;
     const P = 32, K = 40;   // malla aerea por bloques de 1280 m
@@ -160,8 +163,17 @@ export class Ciudad {
     }
     const n = e.extra.n, L = e.extra.lado, g = new THREE.PlaneGeometry(L, L, n - 1, n - 1); g.rotateX(-Math.PI / 2); const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.max(-3328 - x, x - 3072, -3840 - z, z - 3840); p.setY(i, d < 0 ? S.relieve(x, z) - 60 : d < 300 ? Math.min(e.h[i], S.relieve(x, z)) - 4 : e.h[i]); } g.computeVertexNormals();
-    const m = new THREE.Mesh(g, M.monte); m.renderOrder = 4; m.matrixAutoUpdate = false; m.frustumCulled = false; this.escena.add(m);
+    const K2 = 6, paso = (n - 1) / K2, I = g.index.array, C2 = Array.from({ length: K2 * K2 }, () => []); for (let q = 0; q < (n - 1) * (n - 1); q++) { const cx = Math.min(K2 - 1, Math.floor(q % (n - 1) / paso)), cz = Math.min(K2 - 1, Math.floor(Math.floor(q / (n - 1)) / paso)); for (let j = 0; j < 6; j++) C2[cz * K2 + cx].push(I[q * 6 + j]); }   // el anillo de montañas, en 36 trozos: solo se dibujan los de delante
+    for (const l2 of C2) { const h = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) h.setAttribute(k, g.attributes[k]); h.setIndex(new THREE.BufferAttribute(new Uint32Array(l2), 1)); const b = new THREE.Box3(), v = new THREE.Vector3(); for (const i of l2) b.expandByPoint(v.fromBufferAttribute(p, i)); h.boundingBox = b; h.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(h, M.monte); m.renderOrder = 4; m.matrixAutoUpdate = false; this.escena.add(m); }
   }
+  /** Cajas de la ciudad lejana que hacen falta: ni las de las teselas ya montadas ni las que medirian menos de cinco pixeles. */
+  _lejanas(C) {
+    let hechas = 0; const f = innerHeight / 2 / Math.tan(C.fov * Math.PI / 360) / 5; for (const q of this.cajas) {
+      if (q.sucio && hechas < 2) { hechas++; q.sucio = false; const I = q.g.index.array; let n = 0; for (const b of q.or) { if (this.mask[q.tes[b]]) continue; const v = b * 20; for (let k = 0; k < 5; k++) { const w = v + k * 4, o = n * 30 + k * 6; I[o] = I[o + 3] = w; I[o + 1] = w + 1; I[o + 2] = I[o + 4] = w + 2; I[o + 5] = w + 3; } q.corte[n++] = q.tam[b]; } q.n = n; q.g.index.clearUpdateRanges(); if (n) { q.g.index.addUpdateRange(0, n * 30); q.g.index.needsUpdate = true; } }
+      const d = Math.max(1, Math.hypot(C.position.x - q.c.x, C.position.y - q.c.y, C.position.z - q.c.z) - q.r), min = d / f; let a = 0, b = q.n; while (a < b) { const m = (a + b) >> 1; q.corte[m] >= min ? a = m + 1 : b = m; } q.g.setDrawRange(0, a * 30); q.m.visible = a > 0;
+    }
+  }
+  _tocaCajas(ix, iz) { const t = (iz + 15) * 25 + ix + 13; for (const q of this.cajas || []) if (q.toca.has(t)) q.sucio = true; }
   async _carga(ix, iz, T) {
     const n = `${ix}_${iz}.bin`, [s, e, o] = await Promise.all([binario('ciudad/t/s_' + n), binario('ciudad/t/e_' + n), binario('ciudad/t/o_' + n)]); this.cola--; if (this.t.get(ix + ',' + iz) !== T) return; this.listas.push([T, s, e, o]);
   }
@@ -183,7 +195,7 @@ export class Ciudad {
       if (o.cb) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(o.cb, 3)); T.cable = new THREE.LineSegments(g, M.cable); T.cable.matrixAutoUpdate = false; G.add(T.cable); }
       this.objetos.pon(ix, iz, o);
     }
-    this.grupo.add(G); T.lista = true; if (ix >= -13 && ix < 12 && iz >= -15 && iz < 15) { this.mask[(iz + 15) * 25 + ix + 13] = 255; U.cargadas.value.needsUpdate = true; }
+    this.grupo.add(G); T.lista = true; if (ix >= -13 && ix < 12 && iz >= -15 && iz < 15) { this.mask[(iz + 15) * 25 + ix + 13] = 255; U.cargadas.value.needsUpdate = true; this._tocaCajas(ix, iz); }
   }
   /** El suelo cercano se cambia por una copia sin indices (ver sueltos). 60 m cubren de sobra: ningun triangulo pasa de 16 m y la camara va a menos de 15 m del jugador. */
   _suelta(T, d) {
@@ -193,12 +205,12 @@ export class Ciudad {
   }
   _quita(k, T) {
     this.t.delete(k); if (!T.g) return; if (T.lejos) T.lejos.dispose(); this.marcos.quita(T); this.grupo.remove(T.g); T.g.traverse((q) => q.geometry && q.geometry.dispose()); this.suelo.quitaClases(T.ix, T.iz); this.suelo._c = null; this.suelo.quitaEdificios(T.ix, T.iz); this.objetos.quita(T.ix, T.iz);
-    this.mask[(T.iz + 15) * 25 + T.ix + 13] = 0; U.cargadas.value.needsUpdate = true;
+    this.mask[(T.iz + 15) * 25 + T.ix + 13] = 0; U.cargadas.value.needsUpdate = true; this._tocaCajas(T.ix, T.iz);
   }
   dist(ix, iz, x, z) { const dx = Math.max(ix * TAM - x, 0, x - (ix + 1) * TAM), dz = Math.max(iz * TAM - z, 0, z - (iz + 1) * TAM); return Math.hypot(dx, dz); }
   /** Llamar cada cuadro. Monta como mucho una tesela por cuadro. */
-  actualizar(x, z, vx = 0, vz = 0) {
-    const ya = performance.now(); let monta = this.prisa ? 6 : 1;
+  actualizar(x, z, vx = 0, vz = 0, C) {
+    if (C && this.cajas) this._lejanas(C); const ya = performance.now(); let monta = this.prisa ? 6 : 1;
     while (this.listas.length && monta--) { this.listas.sort((a, b) => this.dist(a[0].ix, a[0].iz, x, z) - this.dist(b[0].ix, b[0].iz, x, z)); const a = this.listas.shift(); if (this.t.get(a[0].ix + ',' + a[0].iz) === a[0]) this._monta(...a); }
     if (ya - (this._ult || 0) < 160) return; this._ult = ya; const R = this.radio, px = x + vx * 3, pz = z + vz * 3, falta = [];
     for (let i = Math.max(-13, Math.floor((x - R) / TAM)); i <= Math.min(11, Math.floor((x + R) / TAM)); i++) for (let j = Math.max(-15, Math.floor((z - R) / TAM)); j <= Math.min(14, Math.floor((z + R) / TAM)); j++) {

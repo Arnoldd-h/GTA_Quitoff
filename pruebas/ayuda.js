@@ -2,7 +2,7 @@
 const norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 window.P = {
   empezar() { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Jugar'); if (b && J.estadoJuego === 'inicio') b.click(); J.simula = { x: 0, y: 0 }; J.estadoJuego = 'juego'; J.ui.pausa?.(false); this.fijo(); },
-  fijo() { J.R.setAnimationLoop(() => J.R.render(J.escena, J.C)); },
+  fijo() { J.R.setAnimationLoop(() => J.pinta()); },
   async ir(x, z, r) { J.reaparecer(x, z); if (r !== undefined) { J.auto.rumbo = r; J.cam.r = r; } for (let i = 0; i < 400; i++) { J.tic(1 / 30, false); if (J.ciudad.listo(J.foco().x, J.foco().z, 300)) break; await new Promise((q) => setTimeout(q, 12)); } await this.corre(1); },
   async corre(s, e = {}, pul) { J.simula = { x: 0, y: 0, ...e, pul: new Set(pul || []) }; const n = Math.round(s * 30), t = performance.now(); for (let i = 0; i < n; i++) { J.tic(1 / 30, i === n - 1); J.simula.pul = new Set(); if (i % 15 === 14) await new Promise((q) => setTimeout(q, 0)); } J.simula = { x: 0, y: 0 }; this.ms = (performance.now() - t) / n; return this.est(); },
   // conduce solo hasta (x,z) siguiendo la linea de la ruta; frena antes de las curvas
@@ -24,7 +24,7 @@ window.P = {
   est() { const f = J.foco(); return { x: +f.x.toFixed(0), z: +f.z.toFixed(0), y: +f.y.toFixed(1), h: +J.suelo.en(f.x, f.z, f.y + 1).y.toFixed(1), kmh: Math.round((f.vel ?? f.v) * 3.6), calle: J.calle, barrio: J.barrio, autos: J.trafico.autos.length, quietos: J.trafico.quietos.length, gente: J.gente.l.length, vida: Math.round(J.vida), bus: +J.mis.nivel.toFixed?.(1), ms: +(this.ms || 0).toFixed(1) }; },
 };
 // camara libre: P.ojo(x,z,altura,rumbo,cabeceo) coloca la vista y carga la zona
-P.ojo = async function (x, z, h, r, p = -.1) { const f = J.foco(); J.estadoJuego = 'juego'; J.reaparecer(x, z); for (let i = 0; i < 500; i++) { J.tic(1 / 30, false); if (J.ciudad.listo(f.x, f.z, 350)) break; await new Promise((q) => setTimeout(q, 10)); } for (let i = 0; i < 60; i++) J.tic(1 / 30, false); J.C.position.set(x, J.suelo.relieve(x, z) + h, z); J.C.rotation.set(p, -r, 0); J.C.updateMatrixWorld(); J.hitos.actualizar(J.C.position); J.flota.dibujar(J.C.position, J.auto, 0); J.R.render(J.escena, J.C); this.fijo(); return JSON.stringify({ calls: J.R.info.render.calls, tri: J.R.info.render.triangles, est: this.est() }); };
+P.ojo = async function (x, z, h, r, p = -.1) { const f = J.foco(); J.estadoJuego = 'juego'; J.reaparecer(x, z); for (let i = 0; i < 500; i++) { J.tic(1 / 30, false); if (J.ciudad.listo(f.x, f.z, 350)) break; await new Promise((q) => setTimeout(q, 10)); } for (let i = 0; i < 60; i++) J.tic(1 / 30, false); J.C.position.set(x, J.suelo.relieve(x, z) + h, z); J.C.rotation.set(p, -r, 0); J.C.updateMatrixWorld(); J.hitos.actualizar(J.C.position); J.obj.recorta(J.C); J.ciudad._lejanas(J.C); J.gente.dibujar(J.C); J.flota.dibujar(J.C.position, J.auto, 0); J.R.render(J.escena, J.C); this.fijo(); return JSON.stringify({ calls: J.R.info.render.calls, tri: J.R.info.render.triangles, est: this.est() }); };
 P.hud = (v) => { document.getElementById('ui').style.visibility = v ? '' : 'hidden'; };
 P.frena = async function (s = 4) { for (let i = 0; i < s * 30; i++) { const v = J.auto; if (!v) return; J.simula = { x: 0, y: v.vf > .8 ? -1 : v.vf < -.8 ? 1 : 0, pul: new Set() }; J.tic(1 / 30, false); if (v.vel < .7) break; } J.simula = { x: 0, y: 0 }; };
 // juega una mision entera como lo haria una persona: va al circulo, para, y sigue los objetivos
