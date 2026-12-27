@@ -9,7 +9,7 @@
 
 # GTA_Quitoff
 
-Quito a escala real en el navegador, para recorrerlo en auto o a pie: del Panecillo a La Carolina, con unos 630 km de calles y 77.000 edificios. Es un mundo abierto para explorar; todavía no tiene misiones.
+Quito a escala real en el navegador, para recorrerlo en auto o a pie: del Panecillo a La Carolina, con unos 630 km de calles y 77.000 edificios. Es un mundo abierto para explorar: se puede tomar el trolebús, fotografiar lugares, seguir paseos guiados y juntar vehículos. Todavía no tiene misiones.
 
 La geometría sale de datos abiertos procesados con Python, los modelos y las fachadas se generan con scripts de Blender, y el juego está escrito en JavaScript con Three.js y GLSL. No usa motor de videojuego: la física, el tráfico, el sonido y la interfaz están programados en este repositorio.
 
@@ -41,18 +41,18 @@ Al ejecutarse, el juego depende de una sola librería, Three.js. Vite solo hace 
 
 | Tecnología | Qué hace aquí |
 |---|---|
-| **JavaScript** ES2022 | Todo el juego: 3.700 líneas en módulos ES, sin framework ([`src/`](src)) |
+| **JavaScript** ES2022 | Todo el juego: 4.500 líneas en módulos ES, sin framework ([`src/`](src)) |
 | **Three.js** 0.188 | Escena, cámara, sombras, instancias y modelos GLB sobre WebGL 2 ([`src/mundo/`](src/mundo)) |
 | **GLSL** ES 3.00 | Fachadas, asfalto, charcos, ventanas encendidas, cielo, lluvia y reflejos ([`ciudad.js`](src/mundo/ciudad.js), [`cielo.js`](src/mundo/cielo.js), [`acabado.js`](src/mundo/acabado.js)) |
 | **Web Audio** | Motor, neumáticos, lluvia y cuatro emisoras de radio, todo sintetizado ([`src/audio/`](src/audio)) |
 | **Canvas 2D**, HTML y CSS | Tablero, plano, mapa y menús ([`src/ui/`](src/ui)) |
 | **Node.js** | Servidor local sin dependencias ([`jugar.mjs`](jugar.mjs)) y pruebas de física, clima y calles ([`pruebas/`](pruebas)) |
 | **Vite** 8 | Servidor de desarrollo y compilación de `dist/` ([`vite.config.js`](vite.config.js)) |
-| **Python** 3.13 | 30 scripts que convierten los datos en teselas binarias ([`pipeline/`](pipeline)) |
+| **Python** 3.13 | 31 scripts que convierten los datos en teselas binarias ([`pipeline/`](pipeline)) |
 | **NumPy** y **SciPy** | Relieve, vértices, normales e índices ([`1_terreno.py`](pipeline/1_terreno.py), [`7_edificios.py`](pipeline/7_edificios.py)) |
 | **Shapely** 2.1 | Bordes de calzada, veredas, cruces, puentes y recortes ([`4_prep.py`](pipeline/4_prep.py), [`6_suelo.py`](pipeline/6_suelo.py)) |
 | **Numba** 0.61 | Compresor propio de texturas BC7 y BC5 ([`bc.py`](pipeline/bc.py)) |
-| **Blender** 5.0 | 36 scripts para lugares, vehículos, peatones, mobiliario y fachadas; las fachadas se renderizan con Cycles ([`blender/scripts/`](blender/scripts)) |
+| **Blender** 5.0 | 37 scripts para lugares, vehículos, peatones, mobiliario y fachadas; las fachadas se renderizan con Cycles ([`blender/scripts/`](blender/scripts)) |
 | **OpenCV** y **Pillow** | Revoque, grietas, humedad y grafitis de las fachadas ([`fachadas_post.py`](blender/scripts/fachadas_post.py)) |
 
 ## Cómo funciona
@@ -102,7 +102,7 @@ Un vértice de edificio ocupa 20 bytes: posición en centímetros, capa de textu
 
 ### Modelos y texturas
 
-Los 88 modelos GLB (18 lugares, 11 vehículos, 8 peatones y 51 objetos de la calle) se arman por piezas con `bpy`. Los lugares y los vehículos llevan dos niveles de detalle.
+Los 90 modelos GLB (18 lugares, 11 vehículos, 10 personas y 51 objetos de la calle) se arman por piezas con `bpy`. Los lugares, los vehículos y las personas llevan dos niveles de detalle.
 
 Cada fachada se modela en 3D y un render de Cycles saca a la vez sus tres mapas, alineados al píxel. Después, NumPy y OpenCV la envejecen.
 
@@ -150,7 +150,8 @@ La avenida 6 de Diciembre desde el mismo punto, por dentro y terminada:
 - **Malla:** los edificios suman casi 4 millones de triángulos en toda la ciudad. Los de cada tesela son una sola malla.
 - **Capas de textura:** cada vértice lleva el número de su capa y el shader la lee de un `sampler2DArray`, sin cambiar de material.
 - **Marco de calle:** cada píxel de la calzada sabe a qué distancia quedan el eje, el bordillo y la pared. De ahí salen las rodadas, las grietas, los parches, el aceite y los charcos. Los datos van en tres texturas: `RG16UI` con los tramos de cada metro, `RGBA32F` con su geometría y `RG8` con las distancias.
-- **Imagen final:** `MeshLambertMaterial` ampliado con `onBeforeCompile`, sombras alrededor del jugador, niebla y tono ACES. El mobiliario, los árboles, los peatones y los autos lejanos se dibujan con `InstancedMesh`; la caminata y el viento se animan en el shader de vértices.
+- **Imagen final:** `MeshLambertMaterial` ampliado con `onBeforeCompile`, sombras alrededor del jugador, niebla y tono ACES. El mobiliario, los árboles, los peatones y los autos lejanos se dibujan con `InstancedMesh`; el viento se anima en el shader de vértices.
+- **Personas:** no llevan esqueleto. Cadera, rodilla, hombro, codo y cuello se doblan en el shader de vértices a partir de la fase del paso, así que cada modelo se dibuja en una sola llamada por nivel de detalle ([`figura.js`](src/mundo/figura.js)). Comparten una hoja de tela, piel y pelo, y solo se envían a la gráfica las que entran en la cámara.
 
 <p>
   <img src="docs/paradas/la_colon_noche.jpg" width="410" alt="La parada La Colón del trolebús de noche, con ventanas encendidas en los edificios y luz de farolas en la calzada.">
@@ -176,6 +177,10 @@ medio = intermedia(J.auto || J.pie, acu / PASO);
 En cada paso, el vehículo lee la altura y la superficie bajo sus cuatro ruedas, calcula el ángulo de deriva de cada eje y le aplica una curva de neumático que se satura; por eso derrapa. El freno de mano deja el agarre trasero en el 42 % y la lluvia quita un 24 %. Los choques comparan una fila de círculos a lo largo del vehículo con los contornos de los edificios, indexados en celdas de 16 m.
 
 Lo que se dibuja es la postura intermedia entre los dos últimos pasos, para que el avance sea parejo aunque los cuadros no coincidan con la física. El volante y la cámara siguen su meta con un muelle de amortiguación crítica ([`conduccion.js`](src/juego/conduccion.js)).
+
+### Personaje y cámara
+
+A pie, el movimiento es relativo a la cámara y tiene inercia: arranca, frena y gira en unos pasos ([`personaje.js`](src/juego/personaje.js)). La cámara orbita sobre el hombro con el ratón. Si hay una pared cerca, un rayo mide el sitio libre, una búsqueda binaria afina el punto exacto y, si hace falta, la cámara cambia de hombro ([`control.js`](src/juego/control.js)).
 
 ### Clima
 
@@ -203,12 +208,23 @@ a -= 2.6 * Math.pow(Math.max(0, st) / Math.max(.4, hueco), 2);
 
 Los semáforos no guardan estado. Su color es una función del reloj que se calcula igual en JavaScript, para que los autos frenen, y en GLSL, para encender la luz.
 
+### Trolebús
+
+[`trole.py`](pipeline/trole.py) une las 26 paradas por las vías de OpenStreetMap, carril exclusivo incluido, y deja una línea cerrada de unos 15 km. Las nueve unidades la recorren siempre, pero solo se convierten en vehículos con física cuando el jugador está a menos de 250 m ([`trole.js`](src/juego/trole.js)). Frenan por los semáforos, el tráfico y las curvas, y se detienen en cada andén.
+
+Los ejes siguen la línea, así que en las curvas el morro y la cola se abren. El generador mide ese barrido con la carrocería entera, de 18 m, y corrige el trazado hasta que no toca casas ni andenes. En siete tramos del recorrido no caben dos trolebuses: pasa primero el sentido que llega antes y el otro espera.
+
+### Modo foto
+
+Al disparar, la escena se dibuja a 1.920 px de ancho y se guarda como JPEG en IndexedDB ([`foto.js`](src/juego/foto.js)). Un lugar cuenta como fotografiado si ocupa bastante cuadro y alguna de nueve líneas de vista llega hasta él sin chocar con edificios ni con el relieve.
+
 ### Sonido
 
 No hay archivos de audio. Todo se sintetiza con Web Audio:
 
 - **Motor:** una `PeriodicWave` con los órdenes 0,5 a 6 de un cuatro cilindros, en dos osciladores algo desafinados y con saturación.
-- **Ambiente:** ruido blanco y rosa filtrado para los neumáticos, el viento y la lluvia.
+- **Rodadura:** cambia con lo que pisa cada rueda. El asfalto zumba, el adoquín retumba al ritmo de sus juntas, el césped roza y la calzada mojada salpica.
+- **Ambiente:** ruido blanco y rosa filtrado para el viento y la lluvia.
 - **Radio:** cuatro emisoras que componen mientras suenan. Cada tema sale de una semilla que elige tono, acordes, ritmo y melodía; las guitarras son cuerdas Karplus-Strong.
 
 ### Interfaz
@@ -218,7 +234,7 @@ No hay archivos de audio. Todo se sintetiza con Web Audio:
   <img src="docs/capturas/mapa_calles_recorridas.jpg" width="410" alt="El mapa del juego en el barrio Las Casas, con las calles ya recorridas en verde.">
 </p>
 
-El tablero es HTML y CSS. El plano y el mapa son Canvas 2D: las calles se dibujan en teselas de 512 px, en los ratos libres del navegador (`requestIdleCallback`). El borde del plano es el perfil de las cumbres que rodean Quito, cada una en su rumbo real. Las calles recorridas quedan en verde y se guardan en `localStorage`.
+El tablero es HTML y CSS. El plano y el mapa son Canvas 2D: las calles se dibujan en teselas de 512 px, en los ratos libres del navegador (`requestIdleCallback`). El borde del plano es el perfil de las cumbres que rodean Quito, cada una en su rumbo real. Las calles recorridas quedan en verde y se guardan en `localStorage`. El progreso se puede copiar a un archivo JSON; al cargarlo se comprueba la forma de cada dato, y si no cabe en el navegador se deja todo como estaba.
 
 ## La ciudad frente a las fotos
 
@@ -241,20 +257,20 @@ La página también viene en tu copia del proyecto: abre [docs/index.html](docs/
 src/
   main.js          arranque, bucle de juego y opciones
   mundo/           teselas, shaders, texturas, cielo, objetos y lugares
-  juego/           vehículos, tráfico, peatones, rutas, cámara y exploración
-  ui/              tablero, plano, mapa y menús
+  juego/           vehículos, tráfico, personas, trolebús, cámara, foto y exploración
+  ui/              tablero, plano, mapa, menús y paneles
   audio/           motor, ambiente y radio
 pipeline/          Python: de los datos abiertos a las teselas
 blender/scripts/   Python para Blender: modelos y fachadas
-blender/out/       110 archivos .blend editables
+blender/out/       112 archivos .blend editables
 public/assets/     ciudad, modelos y texturas que carga el juego
 datos/             datos de partida e intermedios
-pruebas/           comprobaciones de física, manejo, clima, calles y alturas
+pruebas/           comprobaciones de física, manejo, personaje, clima, trolebús, partidas, calles y alturas
 dist/              juego compilado
 docs/              página de cómo se hizo e imágenes
 ```
 
-Para rehacer la ciudad a partir de los datos se ejecutan 18 scripts de `pipeline/`, en el orden de [Regenerar la ciudad](LEEME.md#regenerar-la-ciudad).
+Para rehacer la ciudad a partir de los datos se ejecutan 19 scripts de `pipeline/`, en el orden de [Regenerar la ciudad](LEEME.md#regenerar-la-ciudad).
 
 ## Desarrollo
 
@@ -273,9 +289,12 @@ Las pruebas corren en Node, sin navegador:
 ```
 node pruebas/fisica.mjs     # aceleración, frenado, rutas y semáforos
 node pruebas/conduccion.mjs # volante, pedales, cámara y dibujo entre pasos
+node pruebas/personaje.mjs  # barandas, cámara junto a paredes y mando
+node pruebas/trole.mjs      # recorrido, andenes, muros, objetos y cruces del trolebús
+node pruebas/partidas.mjs   # archivos rotos, falta de espacio y paseos
 node pruebas/clima.mjs      # clima simulado frente al histórico
 node pruebas/calles.mjs     # calles tapadas por edificios u objetos
-node pruebas/niveles.mjs    # saltos y pendientes de la red de calles
+node pruebas/niveles.mjs    # saltos, pendientes y uniones de túneles y rampas
 ```
 
 ## Guía completa

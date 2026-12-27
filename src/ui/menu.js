@@ -5,10 +5,19 @@ import { simbolo } from './marcas.js';
 // Mapa de mandos (disposición estándar del navegador). El juego debe usar el mismo.
 export const CONTROLES = [
   ['Conducir o caminar', ['W', 'A', 'S', 'D'], 'Palanca izquierda; RT acelera, LT frena'],
-  ['Freno de mano o saltar', ['Espacio'], 'A'],
+  ['Mirar alrededor', ['Ratón'], 'Palanca derecha'],
+  ['Acercar o alejar la cámara', ['Rueda'], ''],
+  ['Freno de mano o saltar', ['Espacio'], 'A o RB'],
   ['Correr', ['Mayús'], 'Pulsar palanca izquierda'],
+  ['Caminar despacio (sí o no)', ['Bloq Mayús'], 'Palanca a medias'],
+  ['Agacharse', ['Z'], 'B'],
+  ['Mirar sobre el hombro, a pie', ['Botón derecho'], 'LT'],
+  ['Cambiar de hombro, a pie', ['Q'], ''],
+  ['Mirar atrás', ['V'], 'Pulsar palanca derecha'],
+  ['Saludar, comprar o tomar el trole', ['E'], 'X'],
+  ['Modo foto', ['P'], ''],
   ['Subir o bajar del vehículo', ['F'], 'Y'],
-  ['Bocina', ['H'], 'X'],
+  ['Bocina', ['H'], 'X, en vehículo'],
   ['Cambiar de emisora', ['R'], 'Cruceta derecha'],
   ['Cambiar de cámara', ['C'], 'Vista (Back)'],
   ['Luces', ['L'], 'Cruceta arriba'],
@@ -43,6 +52,7 @@ const CAMPOS = [
   { t: 'Manejo' },
   { k: 'sensibilidad', n: 'Sensibilidad de la dirección', min: 0.2, max: 2, paso: 0.1, ver: pct },
   { k: 'raton', n: 'Sensibilidad de la cámara', min: 0.2, max: 2, paso: 0.1, ver: pct },
+  { k: 'invertir', n: 'Invertir el eje vertical', si: true },
   { k: 'camara', n: 'Cámara', op: [['cercana', 'Cercana'], ['media', 'Media'], ['lejana', 'Lejana'], ['interior', 'Interior']] },
 ];
 
@@ -69,6 +79,7 @@ const PANELES = {
   barrios: `<h2>Explora la ciudad</h2><p class="iu-exp-total"></p><ul class="iu-barrios"></ul>`,
   controles: `<h2>Controles</h2><table class="iu-controles"><thead><tr><th scope="col">Acción</th><th scope="col">Teclado</th><th scope="col">Mando</th></tr></thead><tbody>${
     CONTROLES.map(([n, t, m], i) => `<tr><th scope="row">${n}</th><td>${t.map(tecla).join('')}${i ? '' : ' o flechas'}</td><td>${m}</td></tr>`).join('')}</tbody></table>`,
+  paseos: '', personaje: '', garaje: '', album: '', partidas: '',
   opciones: `<h2>Opciones</h2><form class="iu-opciones">${CAMPOS.map(campo).join('')}</form>`,
   creditos: `<h2>Créditos</h2><div class="iu-creditos">
     <p>Quito a escala real, del Panecillo a La Carolina, hecho para recorrerse manejando.</p>
@@ -82,16 +93,17 @@ const PANELES = {
 };
 
 const ENTRADAS = {
-  inicio: [['jugar', 'Jugar'], ['barrios', 'Barrios'], ['controles', 'Controles'], ['opciones', 'Opciones'], ['creditos', 'Créditos']],
-  pausa: [['reanudar', 'Reanudar'], ['mapa', 'Mapa'], ['barrios', 'Barrios'], ['reaparecer', 'Reaparecer en la vía'],
+  inicio: [['jugar', 'Jugar'], ['barrios', 'Barrios'], ['paseos', 'Paseos'], ['personaje', 'Personaje'], ['garaje', 'Garaje'], ['album', 'Álbum'], ['partidas', 'Partidas'], ['controles', 'Controles'], ['opciones', 'Opciones'], ['creditos', 'Créditos']],
+  pausa: [['reanudar', 'Reanudar'], ['mapa', 'Mapa'], ['barrios', 'Barrios'], ['paseos', 'Paseos'], ['personaje', 'Personaje'], ['garaje', 'Garaje'],
+    ['album', 'Álbum'], ['partidas', 'Partidas'], ['reaparecer', 'Reaparecer en la vía'],
     ['controles', 'Controles'], ['opciones', 'Opciones'], ['creditos', 'Créditos']],
 };
 const LEYENDA = [['destino', 'Tu destino'], ['policia', 'Patrulla'], ['taller', 'Taller'], ['hito', 'Lugar destacado'], ['recorrida', 'Calle recorrida']];
 const ES_PANEL = (id) => id in PANELES;
 
 export class Menu {
-  constructor(raiz, opciones, { alAccion, alCambiar, alSonar, mapaGrande, alListar, alBarrio }) {
-    Object.assign(this, { raiz, opciones, alAccion, alSonar, alListar });
+  constructor(raiz, opciones, { alAccion, alCambiar, alSonar, mapaGrande, alListar, alBarrio, alPanel }) {
+    Object.assign(this, { raiz, opciones, alAccion, alSonar, alListar, alPanel });
     this.modo = null;
     this.nav = raiz.querySelector('.iu-entradas');
     this.panel = raiz.querySelector('.iu-panel');
@@ -151,6 +163,7 @@ export class Menu {
   cerrar() {
     if (!this.abierto) return;
     this.modo = null;
+    this.alPanel(null);
     this.raiz.hidden = true;
     clearInterval(this.sondeo);
     if (this.raiz.contains(document.activeElement)) document.activeElement.blur();
@@ -167,6 +180,7 @@ export class Menu {
     this.leyenda.hidden = id !== 'mapa';
     if (id === 'mapa') this.mapaGrande.medir();
     if (id === 'barrios') this._barrios();
+    this.alPanel(id, this.secciones[id]);
     this.panel.scrollTop = 0;
   }
 
@@ -202,7 +216,7 @@ export class Menu {
   }
 
   _enfocables() {
-    return [...this.raiz.querySelectorAll('button,select,input,canvas[tabindex]')].filter((n) => n.offsetParent && !(n.type === 'radio' && !n.checked));   // de cada grupo, solo la opción marcada
+    return [...this.raiz.querySelectorAll('button,select,input,a[href],canvas[tabindex]')].filter((n) => n.offsetParent && !(n.type === 'radio' && !n.checked));   // de cada grupo, solo la opción marcada
   }
 
   _tecla(e) {

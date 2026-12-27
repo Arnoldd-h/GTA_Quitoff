@@ -14,7 +14,7 @@ export class Trafico {
     for (let k = 0; k < 14; k++) {
       const a = as[Math.floor(Math.random() * as.length)]; if (Math.random() * 6 > (pes[a.c] ?? .6)) continue; const dir = a.ow || Math.random() < .5 ? 1 : -1, c = Math.floor(Math.random() * a.car), s = 5 + Math.random() * (a.len - 10); this.G.punto(a, s, dir, this.G.carril(a, c), q1); const d = Math.hypot(q1.x - jx, q1.z - jz); if (d < lejosMin || d > lejosMax) continue;
       if (d < 140 && cam) { const fx = -Math.sin(cam.r), fz = -Math.cos(cam.r); if (((q1.x - cam.x) * fx + (q1.z - cam.z) * fz) / d > .35) continue; }
-      if (this.flota.l.some((v) => Math.hypot(v.x - q1.x, v.z - q1.z) < 13)) continue; let t = elige(PESOS); if (/primary|secondary|trunk/.test(a.c) && Math.random() < .12) t = Math.random() < .75 ? 'bus' : 'trole'; if (!this.flota.m[t]) t = 'sedan'; if (t === 'trole' && a.nombre !== 'Avenida 10 de Agosto' && !/Agosto|Maldonado|Guayaquil|Flores/.test(a.nombre)) t = 'bus';
+      if (this.flota.l.some((v) => Math.hypot(v.x - q1.x, v.z - q1.z) < 13)) continue; let t = elige(PESOS); if (/primary|secondary|trunk/.test(a.c) && Math.random() < .12) t = 'bus'; if (!this.flota.m[t]) t = 'sedan';
       const v = this.flota.crear(t, q1.x, q1.y, q1.z, Math.atan2(q1.dx, -q1.dz), t === 'taxi' ? 0xffffff : colorAlAzar()); Object.assign(v, { ia: 'via', e: a, sd: dir, s, c, v0: .8 + Math.random() * .25, esp: 0, sig: null, cur: null }); v.v = Math.min(a.v * .6, 7); this.autos.push(v); return v;
     }
   }
@@ -45,7 +45,7 @@ export class Trafico {
   }
   golpeado(v) { if (v.ia === 'via') { v.ia = 'golpe'; v.tg = 3.5 + Math.random() * 2; } else if (v.ia === 'quieto') v.duerme = false; }
   actualizar(dt, jug, foco, cam, O, gente, meta) {
-    this.fx = foco.x; this.fz = foco.z; this.t -= dt; const mx = Math.round(this.max * this.densidad); if (this.t <= 0) { this.t = .25; if (this.autos.length < mx) for (let i = 0; i < (this.autos.length < mx / 2 ? 4 : 1); i++) this._nuevo(foco.x, foco.z, cam, this.inicio ? 25 : 70, 270); this._estaciona(foco.x, foco.z); }
+    this.fx = foco.x; this.fz = foco.z; this.t -= dt; const mx = Math.round(this.max * Math.min(1.7, this.densidad * (this.pulso ?? 1))); if (this.t <= 0) { this.t = .25; if (this.autos.length < mx) for (let i = 0; i < (this.autos.length < mx / 2 ? 4 : 1); i++) this._nuevo(foco.x, foco.z, cam, this.inicio ? 25 : 70, 270); this._estaciona(foco.x, foco.z); }
     for (const l of [this.autos, this.quietos]) for (let i = l.length; i--;) { const v = l[i], d = Math.hypot(v.x - foco.x, v.z - foco.z); if (d > (v.ia === 'quieto' ? 200 : v.ia === 'policia' ? 420 : 310) || v.fin || (v.ia === 'golpe' && d > 130)) { l.splice(i, 1); if (v.k !== undefined) this.usados.delete(v.k); this.flota.quitar(v); } }
     for (const v of this.autos) {
       if (v.ia === 'via') this._via(v, dt, jug, gente); else if (v.ia === 'policia') this._persigue(v, dt, O, meta); else if (v.ia === 'golpe') { v.gas = 0; v.freno = 1; v.volante = 0; v.paso(dt, this.S, U.mojado.value); v.chocar(this.S, O); v.tg -= dt; if (v.tg < 0 && v.vel < 1 && v.danio < 55 && !v.abandonado) { const p = this.G.proyecta(v.x, v.z, 12, v.y); if (p && p.a.len > 12) { const a = Math.atan2(p.dx, -p.dz), al = Math.abs(norm(a - v.rumbo)), d = al < 1.2 ? 1 : al > 1.94 && !p.a.ow ? -1 : 0; if (d) { v.ia = 'via'; v.e = p.a; v.sd = d; v.s = Math.min(p.a.len - 3, d > 0 ? p.s : p.a.len - p.s); v.c = Math.min(v.c || 0, p.a.car - 1); v.sig = null; v.cur = null; v.v = 0; v.mezcla = 1.6; } } } }

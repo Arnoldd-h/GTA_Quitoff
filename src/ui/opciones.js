@@ -16,6 +16,7 @@ export const POR_DEFECTO = {
   radio: EMISORAS[0].nombre,
   sensibilidad: 1,
   raton: 1,
+  invertir: false,
   camara: 'media',
 };
 
@@ -35,6 +36,7 @@ const VALIDA = {
   radio: uno(RADIO_APAGADA, ...EMISORAS.map((e) => e.nombre)),
   sensibilidad: entre(0.2, 2),
   raton: entre(0.2, 2),
+  invertir: booleano,
   camara: uno('cercana', 'media', 'lejana', 'interior'),
 };
 

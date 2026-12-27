@@ -1,28 +1,66 @@
-// Peatones por instancias. La caminata se anima en el sombreador con el mapa UV "parte".
-import * as THREE from 'three';
-import { glb } from '../mundo/objetos.js';
-const N = 8, CAP = 14, q = {}, norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// La gente de la calle: pasea, espera el trole, vende, saluda, huye o se cae. El dibujo esta en mundo/figura.js
+import { Figuras, andares, PEATONES } from '../mundo/figura.js';
+const q = {}, norm = (a) => Math.atan2(Math.sin(a), Math.cos(a)), azar = (l) => l[Math.floor(Math.random() * l.length)];
+const ARRIBA = [-1, -1, 0x8b2f36, 0x2f4f7a, 0x4a6b4f, 0xc9a24a, 0xd8d4c8, 0x3a3d45, 0x7a4a6d, 0x2d6e73, 0xb8623a], ABAJO = [-1, -1, 0x2b3140, 0x3a4a63, 0x4a4038, 0x23262b, 0x6b6257], TELAS = [0x1d2430, 0x1d2430, 0x8c2430, 0x24476e, 0x2f6b4a, 0xc99a2e, 0x6d3f73];
+const FRASES = ['Buenas, vecino.', 'Qué frío, ¿no?', 'Siga nomás.', 'Buen día.', 'Achachay, qué viento.', 'Vaya con cuidado.', 'De una.'];
+
 export class Peatones {
-  constructor(escena, grafo, suelo) { Object.assign(this, { escena, G: grafo, S: suelo }); this.l = []; this.max = 46; this.t = 0; this.densidad = .7; }
-  async cargar(avance) {
-    let n = 0; this.m = await Promise.all(Array.from({ length: N }, async (_, i) => { const g = await glb(`peatones/peaton_${i}.glb`); avance && avance(++n / N); let me = null; g && g.scene.updateMatrixWorld(true); g && g.scene.traverse((o) => { if (o.isMesh) me = me || o; }); let ge, vc = true, map = null, col = 0xffffff; if (me) { ge = me.geometry.clone().applyMatrix4(me.matrixWorld); vc = !!ge.attributes.color; map = me.material.map; col = me.material.color; } else { ge = new THREE.CapsuleGeometry(.24, 1.2, 4, 8); ge.translate(0, .86, 0); vc = false; col = [0x884433, 0x335588, 0x557744, 0xaa8833][i % 4]; }
-      const mat = new THREE.MeshLambertMaterial({ vertexColors: vc, map, color: col }), par = !!ge.attributes.uv1; mat.onBeforeCompile = (h) => { h.vertexShader = h.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 anda; ${par ? 'attribute vec2 uv1;' : ''}\nvec3 gx(vec3 p,float y,float a){ float c=cos(a),s=sin(a); p.y-=y; p=vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z); p.y+=y; return p; }`).replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${par ? 'float pt=floor(uv1.x*8.); float sw=sin(anda.x)*anda.y; float an=pt==1.?sw:pt==2.?-sw:pt==3.?-sw*.8+anda.z:pt==4.?sw*.8+anda.z:0.; objectNormal=gx(objectNormal,0.,an);' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${par ? 'if(pt>0.) transformed=gx(transformed,pt<2.5?.92:1.42,an); transformed.y+=abs(cos(anda.x))*anda.y*.05;' : ''}`); }; mat.customProgramCacheKey = () => 'pea' + par; const im = new THREE.InstancedMesh(ge, mat, CAP); im.anda = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3); ge.setAttribute('anda', im.anda); im.count = 0; im.frustumCulled = false; im.castShadow = true; this.escena.add(im); return im; }));
+  constructor(escena, grafo, suelo) { Object.assign(this, { escena, G: grafo, S: suelo }); this.l = []; this.max = 46; this.t = 0; this.densidad = .7; this.pulso = 1; this.lluvia = 0; this.fig = new Figuras(escena); }
+  cargar(avance) { return this.fig.cargar(avance); }
+  crear(x, y, z, r, k = Math.floor(Math.random() * PEATONES)) { const p = { x, y, z, rumbo: r, k, v: 0, vq: .95 + Math.random() * .7, fase: Math.random() * 6, est: 'camina', t: 0, cab: 0, vx: 0, vz: 0, amp: 0, corre: 0, inc: 0, agacha: 0, sienta: 0, brazo: 0, cabeza: 0, ropa: [azar(ARRIBA), azar(ABAJO)], paraguas: Math.random() < .62 ? azar(TELAS) : 0 }; this.l.push(p); return p; }
+  quitar(p) { const i = this.l.indexOf(p); if (i >= 0) this.l.splice(i, 1); }
+  _nuevo(f, cam) {
+    const as = this.G.cercanas(f.x, f.z, 95).filter((a) => a.len > 12 && !/trunk|busway/.test(a.c) && a.p[1] < 1e8); if (!as.length) return;
+    const a = azar(as), d = Math.random() < .5 ? 1 : -1, s = Math.random() * a.len; this.G.punto(a, s, d, a.w / 2 + .9, q); if (this.G.anden(a, s, d, 1)) return;
+    const D = Math.hypot(q.x - f.x, q.z - f.z); if (D > 120 || (D < 40 && !this.inicio) || Math.abs(this.S.relieve(q.x, q.z) - q.y) > .4 || this.S.chocaMuros(q.x, q.z, .3, q.y + .3)) return;
+    if (cam && D < 80) { const fx = -Math.sin(cam.r), fz = -Math.cos(cam.r); if (((q.x - cam.x) * fx + (q.z - cam.z) * fz) / D > .4 && !this.inicio) return; }
+    const p = this.crear(q.x, q.y + .15, q.z, Math.atan2(q.dx, -q.dz)); Object.assign(p, { e: a, sd: d, s, lat: .55 + Math.random() * .7 }); return p;
   }
-  crear(x, y, z, r, k = Math.floor(Math.random() * N)) { const p = { x, y, z, rumbo: r, k, v: 0, vq: .95 + Math.random() * .7, fase: Math.random() * 6, est: 'camina', t: 0, cab: 0, vx: 0, vz: 0 }; this.l.push(p); return p; }
-  _nuevo(f, cam) { const as = this.G.cercanas(f.x, f.z, 95).filter((a) => a.len > 12 && !/trunk|busway/.test(a.c) && a.p[1] < 1e8); if (!as.length) return; const a = as[Math.floor(Math.random() * as.length)], d = Math.random() < .5 ? 1 : -1, s = Math.random() * a.len; this.G.punto(a, s, d, a.w / 2 + .9, q); if (this.G.anden(a, s, d, 1)) return; const D = Math.hypot(q.x - f.x, q.z - f.z); if (D > 120 || (D < 40 && !this.inicio) || Math.abs(this.S.relieve(q.x, q.z) - q.y) > .4 || this.S.chocaMuros(q.x, q.z, .3, q.y + .3)) return; if (cam && D < 80) { const fx = -Math.sin(cam.r), fz = -Math.cos(cam.r); if (((q.x - cam.x) * fx + (q.z - cam.z) * fz) / D > .4 && !this.inicio) return; } const p = this.crear(q.x, q.y + .15, q.z, Math.atan2(q.dx, -q.dz)); Object.assign(p, { e: a, sd: d, s, lat: .55 + Math.random() * .7 }); return p; }
-  asustar(x, z, r) { for (const p of this.l) if (p.est === 'camina' && Math.hypot(p.x - x, p.z - z) < r) { p.est = 'huye'; p.t = 3 + Math.random() * 3; p.rumbo = Math.atan2(p.x - x, -(p.z - z)) + (Math.random() - .5); } }
+  asustar(x, z, r) { for (const p of this.l) if ((p.est === 'camina' || p.est === 'saluda') && Math.hypot(p.x - x, p.z - z) < r) { p.est = 'huye'; p.t = 3 + Math.random() * 3; p.rumbo = Math.atan2(p.x - x, -(p.z - z)) + (Math.random() - .5); } }
+  /** Se detiene, mira al jugador y levanta la mano. Devuelve lo que dice. */
+  saluda(p, f) { p.antes = p.est; p.est = 'saluda'; p.t = 2.6; p.mira = Math.atan2(f.x - p.x, -(f.z - p.z)); return azar(FRASES); }
+
+  _camina(p, dt, autos) {
+    const G = this.G; p.v += (p.vq * (1 + .55 * this.lluvia) - p.v) * Math.min(1, dt * 4); p.s += p.v * dt;   // con lluvia, mas prisa
+    if (p.s > p.e.len - 1) { const n = p.sd > 0 ? p.e.b : p.e.a, o = G.sal[n].filter(([e]) => G.A[e].len > 6 && !/trunk/.test(G.A[e].c)); if (o.length > 1 && Math.random() < .7) { const [e, dd] = azar(o); p.e = G.A[e]; p.sd = dd; } else p.sd = -p.sd; p.s = 1; }
+    const an = G.anden(p.e, p.s, p.sd); if (an && !an[3]) { p.sd = -p.sd; p.s = p.e.len - p.s; }
+    G.punto(p.e, p.s, p.sd, an && an[3] ? an[3] + (p.lat - .9) * .5 : p.e.w / 2 + p.lat, q); const dx = q.x - p.x, dz = q.z - p.z, D = Math.hypot(dx, dz);
+    if (D > .02) { const v = Math.min(D / dt, p.v * 1.5); p.x += dx / D * v * dt; p.z += dz / D * v * dt; const r = D > .25 ? Math.atan2(dx, -dz) : Math.atan2(q.dx, -q.dz); p.rumbo += norm(r - p.rumbo) * Math.min(1, dt * 7); if (D > (an ? 1.2 : 6)) p.s -= p.v * dt; }
+    for (const v of autos) { if (v.vel < 5) continue; const rx = p.x - v.x, rz = p.z - v.z, l = Math.hypot(rx, rz); if (l < 7 + v.vel * .35 && (rx * v.vx + rz * v.vz) / (l * v.vel) > .93 && v.ia !== 'via') { p.est = 'huye'; p.t = 2; const g = Math.sign(-rx * v.vz + rz * v.vx) || 1; p.rumbo = Math.atan2(-v.vz * g, -v.vx * g); } }
+  }
+  _huye(p, dt) {
+    p.v += (4.6 - p.v) * Math.min(1, dt * 6); p.x += Math.sin(p.rumbo) * p.v * dt; p.z -= Math.cos(p.rumbo) * p.v * dt; p.t -= dt; const h = this.S.chocaMuros(p.x, p.z, .3, p.y + .3); if (h) { p.x += h.nx * h.prof; p.z += h.nz * h.prof; p.rumbo += 1.2; }
+    if (p.t <= 0) { const o = this.G.proyecta(p.x, p.z, 40, p.y); if (o) { p.lat ??= .6 + Math.random() * .6; p.e = o.a; p.sd = o.lat > 0 ? 1 : -1; p.s = p.sd > 0 ? o.s : o.a.len - o.s; } p.est = p.e ? 'camina' : 'quieto'; }
+  }
+  _cae(p, dt) {
+    p.t += dt; p.x += p.vx * dt; p.z += p.vz * dt; const h = this.S.chocaMuros(p.x, p.z, .35, p.y + .3); if (h) { p.x += h.nx * h.prof; p.z += h.nz * h.prof; p.vx *= .3; p.vz *= .3; }
+    p.vx *= 1 - 2.6 * dt; p.vz *= 1 - 2.6 * dt; p.cab += ((p.t > 9 ? 0 : 1.5) - p.cab) * Math.min(1, dt * (p.t > 9 ? 3 : 9)); p.v = 0; if (p.t > 10.5) { p.cab = 0; p.est = 'huye'; p.t = 4; }
+  }
   actualizar(dt, f, cam, autos, alAtropellar) {
-    this.t -= dt; if (this.t <= 0) { this.t = .12; const n = this.inicio ? 8 : 1; for (let i = 0; i < n; i++) if (this.l.length < this.max * this.densidad * (1 - .55 * (this.lluvia || 0))) this._nuevo(f, cam); }
-    const c = new Array(N).fill(0), M = this._M || (this._M = new THREE.Matrix4()), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1);
+    this.t -= dt; if (this.t <= 0) { this.t = .12; const n = this.inicio ? 8 : 1; let hay = 0; for (const p of this.l) if (!p.fijo) hay++; const tope = this.max * Math.min(1, this.densidad * this.pulso) * (1 - .55 * this.lluvia); for (let i = 0; i < n; i++) if (hay + i < tope) this._nuevo(f, cam);
+      if (hay > tope + 3 && this.fig._F) { const i = this.l.findIndex((p) => p.est === 'camina' && !p.fijo && Math.hypot(p.x - f.x, p.z - f.z) > 45 && !this.fig.seVe(p)); if (i >= 0) this.l.splice(i, 1); } }   // al caer la noche o la lluvia se van retirando, fuera de la vista
+    const moja = this.lluvia > .12;
     for (let i = this.l.length; i--;) {
-      const p = this.l[i], d = Math.hypot(p.x - f.x, p.z - f.z); if (d > 135 && !p.fijo) { this.l.splice(i, 1); continue; }
-      if (p.est === 'camina' && p.e) { const obj = p.vq * (1 + .55 * (this.lluvia || 0));   /* con lluvia, menos gente y con mas prisa */ p.v += (obj - p.v) * Math.min(1, dt * 4); p.s += p.v * dt; if (p.s > p.e.len - 1) { const n = p.sd > 0 ? p.e.b : p.e.a, o = this.G.sal[n].filter(([e]) => this.G.A[e].len > 6 && !/trunk/.test(this.G.A[e].c)); if (o.length > 1 && Math.random() < .7) { const [e, dd] = o[Math.floor(Math.random() * o.length)]; p.e = this.G.A[e]; p.sd = dd; p.s = 1; } else { p.sd = -p.sd; p.s = 1; } p.mez = 3; } const an = this.G.anden(p.e, p.s, p.sd); if (an && !an[3]) { p.sd = -p.sd; p.s = p.e.len - p.s; } this.G.punto(p.e, p.s, p.sd, an && an[3] ? an[3] + (p.lat - .9) * .5 : p.e.w / 2 + p.lat, q); const dx = q.x - p.x, dz = q.z - p.z, D = Math.hypot(dx, dz); if (D > .02) { const v = Math.min(D / dt, p.v * 1.5); p.x += dx / D * v * dt; p.z += dz / D * v * dt; const r = D > .25 ? Math.atan2(dx, -dz) : Math.atan2(q.dx, -q.dz); p.rumbo += norm(r - p.rumbo) * Math.min(1, dt * 7); if (D > (an ? 1.2 : 6)) p.s -= p.v * dt; } for (const v of autos) { if (v.vel < 5) continue; const rx = p.x - v.x, rz = p.z - v.z, l = Math.hypot(rx, rz); if (l < 7 + v.vel * .35 && (rx * v.vx + rz * v.vz) / (l * v.vel) > .93 && v.ia !== 'via') { p.est = 'huye'; p.t = 2; const g = Math.sign(-rx * v.vz + rz * v.vx) || 1; p.rumbo = Math.atan2(-v.vz * g, -v.vx * g); } } }
-      else if (p.est === 'huye') { p.v += (4.6 - p.v) * Math.min(1, dt * 6); p.x += Math.sin(p.rumbo) * p.v * dt; p.z -= Math.cos(p.rumbo) * p.v * dt; p.t -= dt; const h = this.S.chocaMuros(p.x, p.z, .3, p.y + .3); if (h) { p.x += h.nx * h.prof; p.z += h.nz * h.prof; p.rumbo += 1.2; } if (p.t <= 0) { if (p.e) { const o = this.G.proyecta(p.x, p.z, 40, p.y); if (o) { p.e = o.a; p.sd = o.lat > 0 ? 1 : -1; p.s = p.sd > 0 ? o.s : o.a.len - o.s; } p.est = 'camina'; } else p.est = 'quieto'; } }
-      else if (p.est === 'cae') { p.t += dt; p.x += p.vx * dt; p.z += p.vz * dt; const h = this.S.chocaMuros(p.x, p.z, .35, p.y + .3); if (h) { p.x += h.nx * h.prof; p.z += h.nz * h.prof; p.vx *= .3; p.vz *= .3; } p.vx *= 1 - 2.6 * dt; p.vz *= 1 - 2.6 * dt; p.cab += (1.5 - p.cab) * Math.min(1, dt * 9); p.v = 0; if (p.t > 9) { p.cab *= 1 - dt * 3; if (p.t > 10.5) { p.cab = 0; p.est = 'huye'; p.t = 4; } } } else if (p.est !== 'jugador') p.v *= 1 - 5 * dt;
-      p.y += (this.S.en(p.x, p.z, p.y + .4).y - p.y) * Math.min(1, dt * 14); p.fase += p.v * dt * 4.1;
-      if (p.est !== 'cae') for (const v of autos) { const rx = p.x - v.x, rz = p.z - v.z; if (rx * rx + rz * rz > 60 || Math.abs(p.y - v.y) > 1.6) continue; const s = Math.sin(v.rumbo), co = Math.cos(v.rumbo), a = rx * s - rz * co, l = rx * co + rz * s; if (Math.abs(a) < v.M.largo / 2 + .2 && Math.abs(l) < v.r + .2) { if (v.vel > 2.5) { p.est = 'cae'; p.t = 0; p.vx = v.vx * .8; p.vz = v.vz * .8; p.rumbo = v.rumbo + Math.PI; alAtropellar(p, v); } else { const g = Math.sign(l) || 1; p.x += co * g * .05; p.z += s * g * .05; } } }
-      const k = c[p.k]; if (k >= CAP || p.oculto) continue; const im = this.m[p.k]; E.set(p.cab, -p.rumbo, 0); im.setMatrixAt(k, M.compose(P.set(p.x, p.y + (p.salto || 0) + Math.sin(Math.min(1.5, p.cab)) * .16, p.z), Q.setFromEuler(E), S1)); im.anda.array.set([p.fase, Math.min(.95, p.v * .3), p.v > 3.6 ? -.5 : 0], k * 3); c[p.k]++;
+      const p = this.l[i], d = Math.hypot(p.x - f.x, p.z - f.z), yo = p.est === 'jugador'; if (d > 135 && !p.fijo) { this.l.splice(i, 1); continue; }
+      if (p.est === 'camina' && p.e) this._camina(p, dt, autos); else if (p.est === 'huye') this._huye(p, dt); else if (p.est === 'cae') this._cae(p, dt);
+      else if (p.est === 'saluda') { p.v *= 1 - Math.min(1, 6 * dt); p.t -= dt; p.rumbo += norm(p.mira - p.rumbo) * Math.min(1, dt * 6); if (p.t <= 0) p.est = p.antes; }
+      else if (p.est === 'va') { const dx = p.tx - p.x, dz = p.tz - p.z, D = Math.hypot(dx, dz); p.v += (1.5 - p.v) * Math.min(1, dt * 5); if (D < .25) { if (p.alLlegar) p.alLlegar(p); } else { p.rumbo += norm(Math.atan2(dx, -dz) - p.rumbo) * Math.min(1, dt * 8); p.x += dx / D * Math.min(D, p.v * dt); p.z += dz / D * Math.min(D, p.v * dt); } }
+      else if (!yo) p.v *= 1 - Math.min(1, 5 * dt);
+      if (p.py !== undefined) p.y += (p.py - p.y) * Math.min(1, dt * 8); else if (!p.enTrole) p.y += (this.S.en(p.x, p.z, p.y + .4).y - p.y) * Math.min(1, dt * 14);
+      if (!yo) {
+        andares(p, dt); p.abre = moja && !!p.paraguas && (p.est === 'camina' || p.est === 'quieto' || p.est === 'saluda'); const b = p.abre ? 1 : p.est === 'saluda' && p.t < 2.2 ? 2 : 0; p.brazo += (b - p.brazo) * Math.min(1, dt * 6);
+        const mira = d < 7 && (p.est === 'camina' || p.est === 'vende' || p.est === 'espera') ? Math.max(-1, Math.min(1, norm(Math.atan2(f.x - p.x, -(f.z - p.z)) - p.rumbo))) : 0; p.cabeza += ((Math.abs(mira) < .99 ? mira * .75 : 0) - p.cabeza) * Math.min(1, dt * 3);   // miran a quien pasa cerca
+      }
+      if (p.est !== 'cae' && !p.enTrole && p.py === undefined) for (const v of autos) {
+        const rx = p.x - v.x, rz = p.z - v.z; if (rx * rx + rz * rz > 60 || Math.abs(p.y - v.y) > 1.6) continue; const s = Math.sin(v.rumbo), co = Math.cos(v.rumbo), a = rx * s - rz * co, l = rx * co + rz * s; if (Math.abs(a) >= v.M.largo / 2 + .2 || Math.abs(l) >= v.r + .2) continue;
+        if (v.vel > 2.5) { if (yo) { alAtropellar(p, v); continue; } p.est = 'cae'; p.t = 0; p.vx = v.vx * .8; p.vz = v.vz * .8; p.rumbo = v.rumbo + Math.PI; alAtropellar(p, v); } else if (!yo) { const g = Math.sign(l) || 1; p.x += co * g * .05; p.z += s * g * .05; }
+      }
     }
-    this.m.forEach((im, i) => { im.count = c[i]; im.instanceMatrix.needsUpdate = true; im.anda.needsUpdate = true; });
+  }
+  /** Pone en pantalla a quien se ve desde la camara; aparte del movimiento, para que tambien valga con el mundo quieto del modo foto. */
+  dibujar(C) {
+    const F = this.fig, { x, z } = C.position; F.empieza(C);
+    for (const p of this.l) if (!p.oculto && !p.pegado && F.seVe(p)) F.pon(p, p.est === 'jugador' || Math.hypot(p.x - x, p.z - z) < 20);
+    F.termina();
   }
 }

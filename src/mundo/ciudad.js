@@ -208,5 +208,6 @@ export class Ciudad {
     this.pendientes = falta.length + this.cola + this.listas.length;
     for (const [k, T] of this.t) { const d = this.dist(T.ix, T.iz, x, z); if (d > R + 140) { this._quita(k, T); continue; } this._suelta(T, d); if (T.marcas) T.marcas.visible = d < 380; if (T.cable) T.cable.visible = d < 170; if (T.edif) T.edif.castShadow = d < 130; if (T.lista) { if (d < 270 && !T.mk) this.marcos.pon(this, T); else if (d > 340 && T.mk === 2) this.marcos.quita(T); if (T.tapas) T.tapas.visible = d < 110; } }
   }
-  listo(x, z, r = 260) { for (let i = Math.floor((x - r) / TAM); i <= Math.floor((x + r) / TAM); i++) for (let j = Math.floor((z - r) / TAM); j <= Math.floor((z + r) / TAM); j++) if (i >= -13 && i < 12 && j >= -15 && j < 15 && !(this.t.get(i + ',' + j) || {}).lista) return false; return true; }
+  /** Montado todo lo que hay a menos de r metros. Lo que queda mas alla de la distancia de dibujado no se pide nunca, asi que no se espera. */
+  listo(x, z, r = 260) { r = Math.min(r, this.radio); for (let i = Math.floor((x - r) / TAM); i <= Math.floor((x + r) / TAM); i++) for (let j = Math.floor((z - r) / TAM); j <= Math.floor((z + r) / TAM); j++) if (i >= -13 && i < 12 && j >= -15 && j < 15 && this.dist(i, j, x, z) <= r && !(this.t.get(i + ',' + j) || {}).lista) return false; return true; }
 }
