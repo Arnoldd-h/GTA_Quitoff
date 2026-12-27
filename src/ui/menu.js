@@ -39,6 +39,7 @@ const CAMPOS = [
   { k: 'calidad', n: 'Calidad gráfica', op: [['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta']], nota: 'Baja la calidad si el juego va a tirones.' },
   { k: 'distancia', n: 'Distancia de dibujado', min: 400, max: 1500, paso: 50, ver: (v) => `${v} m`, lento: true },
   { k: 'sombras', n: 'Sombras', si: true },
+  { k: 'cuadros', n: 'Mostrar cuadros por segundo', si: true },
   { t: 'Ciudad' },
   { k: 'trafico', n: 'Tráfico', min: 0, max: 1, paso: 0.05, ver: pct, lento: true },
   { k: 'hora', n: 'Hora del día', lista: HORAS },

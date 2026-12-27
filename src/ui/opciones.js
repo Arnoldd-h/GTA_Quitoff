@@ -17,6 +17,7 @@ export const POR_DEFECTO = {
   sensibilidad: 1,
   raton: 1,
   invertir: false,
+  cuadros: false,
   camara: 'media',
 };
 
@@ -37,6 +38,7 @@ const VALIDA = {
   sensibilidad: entre(0.2, 2),
   raton: entre(0.2, 2),
   invertir: booleano,
+  cuadros: booleano,
   camara: uno('cercana', 'media', 'lejana', 'interior'),
 };
 

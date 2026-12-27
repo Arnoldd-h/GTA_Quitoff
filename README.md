@@ -70,7 +70,7 @@ Python convierte los datos abiertos en geometría, Blender genera los modelos y 
 
 Las calles vienen de OpenStreetMap, los edificios de OpenStreetMap y de Microsoft, y el relieve de imágenes de elevación en formato Terrarium. Todo pasa a metros con una proyección local: `x` hacia el este, `z` hacia el sur y la altura contada desde los 2.800 m.
 
-- **Relieve:** una malla de 8 m, suavizada con SciPy.
+- **Relieve:** una malla de 8 m, suavizada con SciPy. Debajo de las calles de ladera, un sistema disperso de mínimos cuadrados rebaja las cuestas imposibles moviendo lo menos posible el terreno ([`4d_rasantes.py`](pipeline/4d_rasantes.py)).
 - **Calles:** Shapely convierte los ejes en calzadas, veredas y cruces que no se solapan, y los corta en celdas de 8 m para que sigan el relieve.
 - **Edificios:** 51.723 contornos de Microsoft y 25.248 de OpenStreetMap. Cada muro se reparte en módulos y pisos, con su planta baja y su tejado.
 - **Tráfico:** un grafo de 8.019 tramos y 5.881 nodos con carriles, sentidos, velocidades y semáforos.
@@ -160,7 +160,13 @@ La avenida 6 de Diciembre desde el mismo punto, por dentro y terminada:
 
 Las farolas no son luces de Three.js. Su luz se acumula en una textura de 256 × 256 que cubre 384 m alrededor del jugador, y cada píxel la consulta una sola vez. Qué ventanas se encienden lo decide un hash de la ventana y la semilla del edificio.
 
-Si los cuadros tardan más de 37 ms de media, la resolución baja por pasos hasta el 60 %; cuando sobra tiempo, vuelve a subir.
+Para no dibujar de más:
+
+- **Objetos y árboles:** en cada cuadro solo se envían los que entran en la vista o le dan sombra. El mapa de sombras dibuja aparte los que están a menos de 105 m.
+- **Autos cercanos:** proyectan la sombra con su modelo sencillo, de una sola malla.
+- **Ciudad lejana:** las cajas van ordenadas por tamaño y se omiten las que medirían menos de cinco píxeles.
+- **Bordes:** en calidad Media se suavizan después de dibujar, con un filtro propio de tipo FXAA ([`bordes.js`](src/mundo/bordes.js)). La calidad Alta usa multimuestreo de 4x.
+- **Resolución:** baja hasta el 80 % si no se llega a unos 45 cuadros por segundo, y hasta el 60 % por debajo de 27. Cuando sobra tiempo, vuelve a subir.
 
 ### Física
 
@@ -270,7 +276,7 @@ dist/              juego compilado
 docs/              página de cómo se hizo e imágenes
 ```
 
-Para rehacer la ciudad a partir de los datos se ejecutan 19 scripts de `pipeline/`, en el orden de [Regenerar la ciudad](LEEME.md#regenerar-la-ciudad).
+Para rehacer la ciudad a partir de los datos se ejecutan 20 scripts de `pipeline/`, en el orden de [Regenerar la ciudad](LEEME.md#regenerar-la-ciudad).
 
 ## Desarrollo
 

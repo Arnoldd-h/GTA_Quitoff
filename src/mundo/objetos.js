@@ -5,6 +5,12 @@ import { BASE, TAM } from './datos.js';
 import { U } from './ciudad.js';
 import { desgaste, aguaPileta } from './acabado.js';
 
+/** Sube a la grafica solo los n primeros elementos de un atributo, no todo lo reservado. */
+export function subeParte(a, n) { a.clearUpdateRanges(); if (n > 0) { a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } }
+/** Cuanto se alarga la sombra de algo de 1 m de alto segun la altura del sol, con tope. */
+export const largoSombra = () => { const d = U.soldir.value; return Math.min(6, Math.hypot(d.x, d.z) / Math.max(.07, d.y)); };
+const SOMBRA = 105;   // hasta donde llega el mapa de sombras (cielo.js: 95 m a cada lado) con un poco de margen
+
 export const gltf = new GLTFLoader();
 export async function glb(r) { try { return await gltf.loadAsync(BASE + 'modelos/' + r); } catch { return null; } }
 export const CICLO = 46;
@@ -24,7 +30,7 @@ export class Objetos {
     this.info = await fetch(BASE + 'modelos/mobiliario/mobiliario.json').then((r) => r.json()).catch(() => ({})); let n = 0;
     this.tipos = await Promise.all(nombres.map(async (k) => {
       const [a, b] = await Promise.all([glb(`mobiliario/${k}.glb`), LEJOS[k] ? glb(`mobiliario/${k}_lejos.glb`) : null]); avance && avance(++n / nombres.length);
-      const T = { k, inf: this.info[k] || {}, cerca: this._inst(a, k, 0), lejos: this._inst(b, k, 1), d: DIST[k] || 150, trole: TROLE(k) }; return T;
+      const T = { k, inf: this.info[k] || {}, cerca: this._inst(a, k, 0), lejos: this._inst(b, k, 1), d: DIST[k] || 150, trole: TROLE(k) }; T.cand = [this._candidatos(T.cerca), this._candidatos(T.lejos)]; return T;
     }));
     // luz de farolas: rejilla (intensidad, intensidad*altura) que leen suelo, fachadas y autos, mas un destello en cada foco
     const n0 = 256; this.lz = new Uint16Array(n0 * n0 * 2); this.lf = new Float32Array(n0 * n0 * 2); this.lt = new THREE.DataTexture(this.lz, n0, n0, THREE.RGFormat, THREE.HalfFloatType); this.lt.minFilter = this.lt.magFilter = THREE.LinearFilter; this.lt.needsUpdate = true; U.luzM.value = this.lt;
@@ -62,6 +68,30 @@ export class Objetos {
       if (sem || rot) { im.ext = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); ge.setAttribute('ext', im.ext); } im.renderOrder = -1; this.G.add(im); L.push(im);
     }); return L;
   }
+  /** Lista de lo que hay alrededor, de la que cada cuadro se elige lo que se ve. Las mallas de un mismo tipo comparten matrices y dato extra. */
+  _candidatos(l) {
+    if (!l || !l.length) return null; const cap = l[0].instanceMatrix.count, c = { l, n: 0, m: new Float32Array(cap * 16), e: null, alto: 0, r: 0, sombra: l.some((q) => q.castShadow), ns: 0 }, b = new THREE.Box3();
+    for (const q of l) { q.geometry.computeBoundingBox(); b.union(q.geometry.boundingBox); } c.y = (b.min.y + b.max.y) / 2; c.alto = Math.max(0, b.max.y); c.r = Math.hypot(Math.max(-b.min.x, b.max.x), (b.max.y - b.min.y) / 2, Math.max(-b.min.z, b.max.z));
+    const m0 = l[0].instanceMatrix, x0 = l.find((q) => q.ext); if (x0) c.e = new Float32Array(cap);
+    for (const q of l) { q.instanceMatrix = m0; if (q.ext) { q.ext = x0.ext; q.geometry.setAttribute('ext', x0.ext); } q.onBeforeShadow = () => { c.total = q.count; q.count = c.ns; }; q.onAfterShadow = () => { q.count = c.total; }; } return c;
+  }
+  /** Deja en cada malla lo que entra en el cuadro o le da sombra. Lo que puede dar sombra va primero, y el mapa de sombras solo dibuja esa parte. */
+  recorta(C) {
+    C.updateMatrixWorld(); const F = this._F || (this._F = new THREE.Frustum()), V = this._V || (this._V = new THREE.Matrix4()), B = this._B || (this._B = new THREE.Sphere()), p = C.position, ls = largoSombra(), x0 = this.px, z0 = this.pz; F.setFromProjectionMatrix(V.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse));
+    for (const T of this.tipos) for (const c of T.cand) {
+      if (!c) continue; const D = c.l[0].instanceMatrix.array, X = c.e && c.l.find((q) => q.ext).ext.array; let k = 0; c.ns = 0;
+      for (let paso = c.sombra ? 0 : 1; paso < 2; paso++) {
+        for (let i = 0; i < c.n; i++) {
+          const o = i * 16, x = c.m[o + 12], z = c.m[o + 14], e = c.m[o + 5], da = c.sombra && Math.hypot(x - x0, z - z0) < SOMBRA; if (da === (paso === 1)) continue;
+          B.center.set(x, c.m[o + 13] + c.y * e, z); B.radius = c.r * e + 1.5 + Math.hypot(x - p.x, z - p.z) * .03 + (da ? c.alto * e * ls : 0); if (!F.intersectsSphere(B)) continue;
+          for (let j = 0; j < 16; j++) D[k * 16 + j] = c.m[o + j]; if (X) X[k] = c.e[i]; k++;
+        } if (paso === 0) c.ns = k;
+      }
+      subeParte(c.l[0].instanceMatrix, k); if (X) subeParte(c.l.find((q) => q.ext).ext, k); for (const q of c.l) { q.count = k; q.visible = k > 0; }
+    }
+    this._cx = p.x; this._cy = p.y; this._cz = p.z; (this._cq || (this._cq = new THREE.Quaternion())).copy(C.quaternion); this._cf = C.projectionMatrix.elements[5]; this._ca = C.projectionMatrix.elements[0];
+  }
+  _movio(C) { const p = C.position, e = C.projectionMatrix.elements; return !this._cq || Math.abs(p.x - this._cx) + Math.abs(p.y - this._cy) + Math.abs(p.z - this._cz) > .7 || Math.abs(this._cq.dot(C.quaternion)) < .99997 || Math.abs(e[5] - this._cf) > .02 || Math.abs(e[0] - this._ca) > .02; }
   pon(ix, iz, o) { this.tes.set(ix + ',' + iz, { ix, iz, p: o.op, t: o.ot, x: o.ox, n: o.ot.length, roto: new Uint8Array(o.ot.length), placas: o.extra.placas || [] }); this.sucio = true; }
   quita(ix, iz) { this.tes.delete(ix + ',' + iz); this.sucio = true; }
   _rellena(x, z) {
@@ -73,17 +103,18 @@ export class Objetos {
         if (T.roto[i]) continue; const o = i * 5, px = T.p[o], pz = T.p[o + 2], d = Math.hypot(px - x, pz - z), k = this.tipos[T.t[i]], lim = LEJOS[k.k]; if (d > (lim ? fr : k.d)) continue;
         const lista = lim && d > lim && k.lejos ? k.lejos : k.cerca, q = lista === k.lejos ? 1 : 0; if (!lista) continue; const c = N[T.t[i]][q], e = T.p[o + 4], r = T.p[o + 3], co = Math.cos(r) * e, si = Math.sin(r) * e;
         M[0] = co; M[2] = -si; M[5] = e; M[8] = si; M[10] = co; M[12] = px; M[13] = T.p[o + 1]; M[14] = pz; M[15] = 1; let puesto = false, ext = T.x[i]; M[1] = 0; if (k.trole) { M[1] = ((ext >> 5) - 1024) / 5000 * e; ext &= 31; }
-        for (const im of lista) if (c < im.instanceMatrix.count) { im.instanceMatrix.array.set(M, c * 16); if (im.ext) im.ext.array[c] = ext; puesto = true; } if (puesto) N[T.t[i]][q]++;
+        const ca = k.cand[q]; if (c < lista[0].instanceMatrix.count) { ca.m.set(M, c * 16); if (ca.e) ca.e[c] = ext; puesto = true; } if (puesto) N[T.t[i]][q]++;
         const lus = LUCES[k.k]; if (lus && d < 420) for (const lu of lus) {
           const hx = px + Math.cos(r) * lu.x, hz = pz - Math.sin(r) * lu.x, y = T.p[o + 1]; if (nh < 900 && !lu.sh) { HP[nh * 3] = hx; HP[nh * 3 + 1] = y + lu.y * e; HP[nh * 3 + 2] = hz; nh++; }
           const u = (hx - ox) / 1.5 + 128, w = (hz - oz) / 1.5 + 128, R = lu.r / 1.5; if (u > R && w > R && u < 255 - R && w < 255 - R) for (let j = Math.ceil(w - R); j <= w + R; j++) for (let i2 = Math.ceil(u - R); i2 <= u + R; i2++) { const q2 = ((i2 - u) ** 2 + (j - w) ** 2) / (R * R); if (q2 < 1) { const I = lu.i * (1 - q2) * (1 - q2), m = (j * 256 + i2) * 2; lf[m] += I; lf[m + 1] += I * (y - this.y0); } }
         }
       }
     }
-    this.tipos.forEach((k, i) => [k.cerca, k.lejos].forEach((l, q) => l && l.forEach((im) => { im.count = Math.min(N[i][q], im.instanceMatrix.count); im.instanceMatrix.needsUpdate = true; if (im.ext) im.ext.needsUpdate = true; }))); H.setDrawRange(0, nh); H.attributes.position.needsUpdate = true; for (let i = 0; i < lf.length; i++) this.lz[i] = lf[i] ? THREE.DataUtils.toHalfFloat(lf[i]) : 0; this.lt.needsUpdate = true; U.luzO.value.set(ox + .75, oz + .75, 384, this.y0);
+    this.tipos.forEach((k, i) => k.cand.forEach((c, q) => { if (c) c.n = N[i][q]; })); this._cq = null; H.setDrawRange(0, nh); H.attributes.position.needsUpdate = true; for (let i = 0; i < lf.length; i++) this.lz[i] = lf[i] ? THREE.DataUtils.toHalfFloat(lf[i]) : 0; this.lt.needsUpdate = true; U.luzO.value.set(ox + .75, oz + .75, 384, this.y0);
   }
-  actualizar(x, z, dt) {
+  actualizar(x, z, dt, C) {
     if ((this.sucio && (this._e = (this._e || 0) + 1) % 8 === 0) || Math.hypot(x - this.px, z - this.pz) > 16) { this.px = x; this.pz = z; this.sucio = false; this._rellena(x, z); }
+    if (C && this._movio(C)) this.recorta(C);
     const n = U.noche.value; this.halo.material.opacity = n * .8; this.halo.visible = n > .02; if (this.foco) for (const f of this.foco) f.emissiveIntensity = n * 3.2;
     for (let i = this.volando.length; i--;) { const v = this.volando[i]; v.t += dt; v.v.y -= 9.8 * dt; v.g.position.addScaledVector(v.v, dt); v.g.rotation.x += v.w.x * dt; v.g.rotation.z += v.w.z * dt; const y = this.suelo.relieve(v.g.position.x, v.g.position.z) + .1; if (v.g.position.y < y) { v.g.position.y = y; v.v.multiplyScalar(.35); v.v.y = Math.abs(v.v.y) * .3; v.w.multiplyScalar(.5); } if (v.t > 6) { this.escena.remove(v.g); this.volando.splice(i, 1); } }
   }
