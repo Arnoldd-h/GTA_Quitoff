@@ -11,9 +11,10 @@ let camaras = null, zona = '';
 function prepara() {
   const jugar = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Jugar');
   if (jugar && J.estadoJuego === 'inicio') jugar.click();
-  Object.assign(J, { estadoJuego: 'juego', simula: { x: 0, y: 0 }, guardar() {}, sinPolicia: true, sinEscala: true, escala: 1, horaFija: true, llueve: false });
+  Object.assign(J, { estadoJuego: 'juego', simula: { x: 0, y: 0 }, guardar() {}, sinPolicia: true, sinEscala: true, escala: 1, horaFija: true });
+  J.clima.modo = 'despejado';
   J.exp.guardar = () => {};
-  J.cielo.lluvia = 0;
+  Object.assign(J.cielo, { lluvia: 0, nubes: .28, niebla: 0, granizo: 0 });
   J.R.setAnimationLoop(null);
 }
 

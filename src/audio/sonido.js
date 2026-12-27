@@ -129,10 +129,12 @@ export class Sonido {
       this._suave(this.mGan.gain, 0, 0.12);
     }
     this._suave(this.rodadura.g, auto ? lim(v / 90) * 0.3 : 0, 0.1);
-    this._suave(this.viento.g, lim((v - 25) / 130) ** 1.6 * 0.6 + 0.012, 0.15);
+    this._suave(this.viento.g, lim((v - 25) / 130) ** 1.6 * 0.6 + 0.012 + lim(((e.viento || 0) - 6) / 40) * (auto ? 0.1 : 0.22), 0.15);
     this._suave(this.viento.f, 320 + v * 6, 0.15);
     const agua = lim(e.lluvia);
-    this._suave(this.lluvia.g, agua * (auto ? 0.055 : 0.12), 0.4);
+    const hielo = lim(e.granizo);
+    this._suave(this.lluvia.f, 2600 + hielo * 1900, 0.4);
+    this._suave(this.lluvia.g, agua * (auto ? 0.055 : 0.12) * (1 + hielo * 1.4), 0.4);
     this._suave(this.gotas.g, agua * (auto ? 0.42 : 0.12), 0.4);               // repique en el techo
     const dia = lim(1 - Math.abs(e.hora - 13.5) / 9);
     this._suave(this.ciudad.g, 0.07 + dia * 0.13, 0.5);
@@ -174,6 +176,15 @@ export class Sonido {
     chasquido(ctx, blanco, b, { t, dur: 0.12 + 0.25 * k, g: 0.2 + 0.7 * k, f: 700 + 1600 * k, hasta: 260, q: 0.7, tipo: 'lowpass' });
     if (k > 0.25) for (const f of [310, 523, 871, 1290]) tono(ctx, b, { f: f * (0.9 + Math.random() * 0.2), t, dur: 0.03, g: 0.07 * k, onda: 'square', caida: 0.1 + 0.25 * k });   // chapa
     if (k > 0.6) for (let i = 0; i < 9; i++) chasquido(ctx, blanco, b, { t: t + 0.04 + Math.random() * 0.4, dur: 0.05, g: 0.16 * k, f: 4200 + Math.random() * 3800, q: 9 });   // vidrios
+  }
+
+  // Trueno a `km` de distancia: cuanto más lejos, más tarde, más grave y más largo.
+  trueno(km) {
+    if (!this._listo()) return;
+    const { ctx, rosa, blanco, busVivo: b } = this, t = ctx.currentTime + km / 0.343, cerca = 1 / (1 + km * 0.7);
+    if (km < 1.6) chasquido(ctx, blanco, b, { t, dur: 0.35, g: 0.5 * cerca, f: 2400, hasta: 300, q: 0.5, tipo: 'lowpass' });
+    const n = 5 + Math.round(km);
+    for (let i = 0; i < n; i++) chasquido(ctx, rosa, b, { t: t + i * (0.22 + Math.random() * 0.2), dur: 0.55, ataque: 0.06, g: 1.5 * cerca * (1 - i / (n + 2)) * (0.6 + Math.random() * 0.6), f: 420 * cerca + 90, hasta: 70, q: 0.6, tipo: 'lowpass' });
   }
 
   bocina(activa) {

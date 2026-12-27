@@ -41,14 +41,14 @@ Al ejecutarse, el juego depende de una sola librería, Three.js. Vite solo hace 
 
 | Tecnología | Qué hace aquí |
 |---|---|
-| **JavaScript** ES2022 | Todo el juego: 3.500 líneas en módulos ES, sin framework ([`src/`](src)) |
+| **JavaScript** ES2022 | Todo el juego: 3.700 líneas en módulos ES, sin framework ([`src/`](src)) |
 | **Three.js** 0.188 | Escena, cámara, sombras, instancias y modelos GLB sobre WebGL 2 ([`src/mundo/`](src/mundo)) |
 | **GLSL** ES 3.00 | Fachadas, asfalto, charcos, ventanas encendidas, cielo, lluvia y reflejos ([`ciudad.js`](src/mundo/ciudad.js), [`cielo.js`](src/mundo/cielo.js), [`acabado.js`](src/mundo/acabado.js)) |
 | **Web Audio** | Motor, neumáticos, lluvia y cuatro emisoras de radio, todo sintetizado ([`src/audio/`](src/audio)) |
 | **Canvas 2D**, HTML y CSS | Tablero, plano, mapa y menús ([`src/ui/`](src/ui)) |
-| **Node.js** | Servidor local sin dependencias ([`jugar.mjs`](jugar.mjs)) y pruebas de física y calles ([`pruebas/`](pruebas)) |
+| **Node.js** | Servidor local sin dependencias ([`jugar.mjs`](jugar.mjs)) y pruebas de física, clima y calles ([`pruebas/`](pruebas)) |
 | **Vite** 8 | Servidor de desarrollo y compilación de `dist/` ([`vite.config.js`](vite.config.js)) |
-| **Python** 3.13 | 29 scripts que convierten los datos en teselas binarias ([`pipeline/`](pipeline)) |
+| **Python** 3.13 | 30 scripts que convierten los datos en teselas binarias ([`pipeline/`](pipeline)) |
 | **NumPy** y **SciPy** | Relieve, vértices, normales e índices ([`1_terreno.py`](pipeline/1_terreno.py), [`7_edificios.py`](pipeline/7_edificios.py)) |
 | **Shapely** 2.1 | Bordes de calzada, veredas, cruces, puentes y recortes ([`4_prep.py`](pipeline/4_prep.py), [`6_suelo.py`](pipeline/6_suelo.py)) |
 | **Numba** 0.61 | Compresor propio de texturas BC7 y BC5 ([`bc.py`](pipeline/bc.py)) |
@@ -168,11 +168,18 @@ El auto avanza en pasos fijos de 1/60 s, aunque el dibujo vaya más lento:
 ```js
 // src/main.js
 acu += dt; let n = 0;
-while (acu >= PASO && n++ < 6) { mundo(PASO, e); acu -= PASO; }
-if (n >= 6) acu = 0;
+while (acu >= PASO && n < 6) { n++; recuerda(J.auto || J.pie); mundo(PASO, e); acu -= PASO; }
+if (acu >= PASO) acu = 0;
+medio = intermedia(J.auto || J.pie, acu / PASO);
 ```
 
 En cada paso, el vehículo lee la altura y la superficie bajo sus cuatro ruedas, calcula el ángulo de deriva de cada eje y le aplica una curva de neumático que se satura; por eso derrapa. El freno de mano deja el agarre trasero en el 42 % y la lluvia quita un 24 %. Los choques comparan una fila de círculos a lo largo del vehículo con los contornos de los edificios, indexados en celdas de 16 m.
+
+Lo que se dibuja es la postura intermedia entre los dos últimos pasos, para que el avance sea parejo aunque los cuadros no coincidan con la física. El volante y la cámara siguen su meta con un muelle de amortiguación crítica ([`conduccion.js`](src/juego/conduccion.js)).
+
+### Clima
+
+Cada día se sortea a partir de los datos históricos de Quito ([`clima.js`](src/juego/clima.js)). Que llueva depende del mes, de si llovió el día anterior y de una anomalía de temporada que cambia despacio. La hora del aguacero sale del reparto horario de ERA5, y su cantidad, de las normales de la estación INAMHI. En 300 años simulados, los días de lluvia de cada mes se apartan como mucho 1,2 de los reales. Los milímetros por hora mueven a la vez el cielo, los charcos, el agarre, el tráfico, los peatones y el sonido.
 
 ### Tráfico y rutas
 
@@ -242,7 +249,7 @@ blender/scripts/   Python para Blender: modelos y fachadas
 blender/out/       110 archivos .blend editables
 public/assets/     ciudad, modelos y texturas que carga el juego
 datos/             datos de partida e intermedios
-pruebas/           comprobaciones de física, calles y alturas
+pruebas/           comprobaciones de física, manejo, clima, calles y alturas
 dist/              juego compilado
 docs/              página de cómo se hizo e imágenes
 ```
@@ -265,6 +272,8 @@ Las pruebas corren en Node, sin navegador:
 
 ```
 node pruebas/fisica.mjs     # aceleración, frenado, rutas y semáforos
+node pruebas/conduccion.mjs # volante, pedales, cámara y dibujo entre pasos
+node pruebas/clima.mjs      # clima simulado frente al histórico
 node pruebas/calles.mjs     # calles tapadas por edificios u objetos
 node pruebas/niveles.mjs    # saltos y pendientes de la red de calles
 ```
@@ -283,6 +292,7 @@ En [LEEME.md](LEEME.md) están:
 - Calles, edificios y barrios: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL.
 - Edificios añadidos: Microsoft Global ML Building Footprints, licencia ODbL.
 - Relieve: AWS Terrain Tiles / SRTM.
+- Clima: Organización Meteorológica Mundial e INAMHI (normales 1981-2010); ERA5, Copernicus Climate Change Service, por [Open-Meteo](https://open-meteo.com), CC BY 4.0.
 - Texturas: ambientCG, CC0.
 - Motor gráfico: Three.js, licencia MIT.
 - Fotos de `docs/`: Wikimedia Commons, cada una con su licencia ([lista](docs/pagina/foto/LICENCIAS.md)).

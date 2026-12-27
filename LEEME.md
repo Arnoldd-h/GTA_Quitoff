@@ -48,7 +48,8 @@ El avance se guarda en el navegador al pausar, al cambiar de ventana y al cerrar
 - 18 lugares modelados uno por uno, como la Basílica, la Virgen del Panecillo, la Plaza Grande o el estadio Atahualpa.
 - Tráfico, buses, trolebuses, autos estacionados y peatones. Se puede conducir todo lo que circula.
 - 27 andenes del trolebús, en 18 paradas de La Y a Recoleta, con su nombre y con luz por la noche. Son parte del decorado: no se puede entrar y los trolebuses pasan sin detenerse.
-- Día y noche, lluvia y cuatro emisoras de radio. La hora y la lluvia se cambian en Opciones.
+- Día y noche y cuatro emisoras de radio. La hora se cambia en Opciones.
+- Clima con la pauta histórica de Quito: mañanas claras, aguaceros por la tarde, meses secos de junio a agosto, rachas de días lluviosos o secos y temporadas mejores o peores que lo normal. Hay llovizna, tormentas con truenos, algo de granizo y niebla al amanecer. El tablero muestra el tiempo y la temperatura, y a las 6:00 sale el pronóstico del día. En Opciones se puede fijar un clima o elegir otro mes.
 - Talleres (círculo verde): entra con el auto y detente. La reparación es gratis.
 - Policía: puede perseguirte si atropellas a alguien, chocas fuerte varias veces o te llevas un vehículo con conductor.
 
@@ -60,8 +61,11 @@ Real:
 - Contorno de los edificios: OpenStreetMap y, donde le faltan, Microsoft.
 - Nombre y lugar de las paradas del trolebús: OpenStreetMap.
 - Relieve: datos de elevación.
+- Clima: días de lluvia, milímetros y temperaturas de cada mes, de la estación INAMHI de Quito (normales 1981-2010, OMM). La hora de la lluvia, las rachas, las nubes y el viento salen del reanálisis ERA5 (2006-2025).
 
 Estimado:
+
+- La frecuencia de las tormentas, el granizo y la niebla.
 
 - La altura de los edificios que no la tienen registrada.
 - Las fachadas y los colores.
@@ -92,7 +96,7 @@ Inventado: rótulos de negocios, personajes, emisoras y música.
 
 ## Regenerar la ciudad
 
-Solo hace falta si cambias los datos o los scripts. La primera vez, ejecuta `npm install` en esta carpeta. Necesita Python con `numpy`, `scipy`, `shapely`, `Pillow`, `numba` y `opencv-python`. Desde esta carpeta, en este orden:
+Solo hace falta si cambias los datos o los scripts. La primera vez, ejecuta `npm install` en esta carpeta. Necesita Python con las librerías de `requirements.txt` (`pip install -r requirements.txt`). Desde esta carpeta, en este orden:
 
 ```
 python pipeline/1_terreno.py
@@ -124,6 +128,7 @@ npm run build
 - La ciudad de Blender se rehace aparte: `python blender/scripts/ciudad_datos.py` y luego `blender -b --factory-startup -P blender/scripts/ciudad.py`. Es una versión simple, con colores lisos; las fachadas y los objetos de la calle solo están en el juego.
 - `npm run build` actualiza `dist/`. Sin ese paso, `Jugar.bat` sigue abriendo la versión anterior. Para ver los cambios del código sin compilar: `npm run dev`.
 - `pipeline/geo.py` tiene la lista `DUPLICADOS`: edificios de OpenStreetMap que ya están dentro de un lugar modelado. Si al añadir un lugar aparece un edificio encima, agrega ahí su número.
+- `python pipeline/bajar_clima.py` vuelve a bajar los datos históricos del clima y escribe `src/juego/clima-datos.js`. No depende de los demás pasos.
 - Si cambia el número de tramos de calle, el porcentaje recorrido vuelve a cero.
 
 ### Cambiar las paradas del trolebús
@@ -160,6 +165,7 @@ El juego usa texturas comprimidas para la tarjeta gráfica (`public/assets/tex/`
 - Calles, edificios y barrios: © colaboradores de OpenStreetMap, licencia ODbL.
 - Edificios añadidos: Microsoft Global ML Building Footprints, licencia ODbL.
 - Relieve: AWS Terrain Tiles / SRTM.
+- Clima: Organización Meteorológica Mundial e INAMHI (normales); ERA5, Copernicus Climate Change Service, por Open-Meteo, CC BY 4.0.
 - Texturas: ambientCG, CC0.
 - Motor gráfico: Three.js, licencia MIT.
 

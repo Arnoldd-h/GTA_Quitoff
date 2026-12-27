@@ -43,6 +43,7 @@
 .iu-hora-dinero { display: flex; border-radius: .35em; overflow: hidden; font: 600 1.45em/1 var(--letra); font-variant-numeric: tabular-nums; }
 .iu-hora-dinero span { padding: .38em .55em .3em; }
 .iu-hora { background: var(--cobalto); }
+.iu-tiempo { background: var(--noche); font-size: .72em; font-weight: 500; display: flex; align-items: center; } .iu-tiempo:empty, .iu-dinero:empty { display: none; }
 .iu-dinero { background: var(--taxi); color: var(--noche); }
 .iu-busqueda { display: flex; gap: .1em; padding: .25em .4em; background: var(--noche); border-radius: .35em; }
 .iu-busqueda svg { width: 1.75em; height: 1.75em; fill: none; stroke: #6f8fcb; stroke-width: 1.6; }
