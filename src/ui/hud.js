@@ -24,7 +24,7 @@ export const HTML_HUD = `
     <p class="iu-mision-datos"><span data-r="misDistancia"></span><strong data-r="misTiempo" hidden></strong></p>
   </section>
   <div class="iu-derecha">
-    <div class="iu-hora-dinero"><span class="iu-hora" data-r="hora"></span><span class="iu-dinero" data-r="dinero"></span></div>
+    <div class="iu-hora-dinero"><span class="iu-tiempo" data-r="tiempo"></span><span class="iu-hora" data-r="hora"></span><span class="iu-dinero" data-r="dinero"></span></div>
     <div class="iu-busqueda" data-r="busqueda" role="img" hidden>${`<svg viewBox="0 0 24 24"><polygon points="${puntas}"/></svg>`.repeat(5)}</div>
     <div class="iu-mensajes" data-r="mensajes" role="status"></div>
   </div>
@@ -119,6 +119,7 @@ export class Hud {
     this._texto('vehiculo', e.vehiculo || 'Auto');
     const minutos = Math.floor((((e.hora % 24) + 24) % 24) * 60);
     if (this._cambia('minutos', minutos)) this._texto('hora', `${dos(Math.floor(minutos / 60))}:${dos(minutos % 60)}`);
+    this._texto('tiempo', e.tiempo ? `${e.tiempo}, ${Math.round(e.temp)} °C` : '');
     if (this._cambia('monto', e.dinero)) this._texto('dinero', e.dinero == null ? '' : `${e.dinero < 0 ? '−' : ''}$${miles(e.dinero)}`);
     if (this._cambia('nivel', e.busqueda | 0)) {
       const n = this.v.nivel;

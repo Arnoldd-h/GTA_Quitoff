@@ -22,6 +22,9 @@ const pct = (v) => `${Math.round(v * 100)} %`;
 const HORAS = [['dinamica', 'Avanza sola'], [6.25, 'Amanecer, 6:15'], [9, 'Mañana, 9:00'], [12.5, 'Mediodía, 12:30'],
   [16, 'Tarde, 16:00'], [18.1, 'Atardecer, 18:06'], [21, 'Noche, 21:00'], [2, 'Madrugada, 2:00']];
 
+const CLIMAS = [['dinamico', 'Cambia solo'], ['despejado', 'Despejado'], ['nublado', 'Nublado'], ['llovizna', 'Llovizna'], ['lluvia', 'Lluvia'], ['tormenta', 'Tormenta'], ['niebla', 'Niebla']];
+const EPOCAS = [['real', 'La fecha de hoy'], ...['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'].map((m, i) => [i, m])];
+
 const CAMPOS = [
   { t: 'Imagen' },
   { k: 'calidad', n: 'Calidad gráfica', op: [['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta']], nota: 'Baja la calidad si el juego va a tirones.' },
@@ -30,7 +33,8 @@ const CAMPOS = [
   { t: 'Ciudad' },
   { k: 'trafico', n: 'Tráfico', min: 0, max: 1, paso: 0.05, ver: pct, lento: true },
   { k: 'hora', n: 'Hora del día', lista: HORAS },
-  { k: 'lluvia', n: 'Lluvia', si: true },
+  { k: 'clima', n: 'Clima', lista: CLIMAS },
+  { k: 'epoca', n: 'Época del año', lista: EPOCAS },
   { t: 'Sonido' },
   { k: 'volumen.general', n: 'Volumen general', min: 0, max: 1, paso: 0.05, ver: pct },
   { k: 'volumen.efectos', n: 'Efectos', min: 0, max: 1, paso: 0.05, ver: pct },
@@ -38,6 +42,7 @@ const CAMPOS = [
   { k: 'radio', n: 'Emisora', lista: [...EMISORAS.map((e) => [e.nombre, `${e.nombre} (${e.genero.toLowerCase()})`]), [RADIO_APAGADA, RADIO_APAGADA]] },
   { t: 'Manejo' },
   { k: 'sensibilidad', n: 'Sensibilidad de la dirección', min: 0.2, max: 2, paso: 0.1, ver: pct },
+  { k: 'raton', n: 'Sensibilidad de la cámara', min: 0.2, max: 2, paso: 0.1, ver: pct },
   { k: 'camara', n: 'Cámara', op: [['cercana', 'Cercana'], ['media', 'Media'], ['lejana', 'Lejana'], ['interior', 'Interior']] },
 ];
 
