@@ -14,7 +14,7 @@ export const CONTROLES = [
   ['Mirar sobre el hombro, a pie', ['Botón derecho'], 'LT'],
   ['Cambiar de hombro, a pie', ['Q'], ''],
   ['Mirar atrás', ['V'], 'Pulsar palanca derecha'],
-  ['Saludar, comprar o tomar el trole', ['E'], 'X'],
+  ['Conversar, sentarse, comprar o tomar el trole', ['E'], 'X'],
   ['Modo foto', ['P'], ''],
   ['Subir o bajar del vehículo', ['F'], 'Y'],
   ['Bocina', ['H'], 'X, en vehículo'],

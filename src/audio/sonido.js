@@ -266,6 +266,23 @@ export class Sonido {
     chasquido(this.ctx, this.blanco, this.busEfectos, { t: t + 0.045, dur: 0.04, g: 0.16 * k, f: 1900, q: 0.8 });
   }
 
+  // Palomas que levantan vuelo: una rafaga de aletazos que se apaga. d = distancia en metros
+  aleteo(d) {
+    if (!this._listo() || d > 45) return;
+    const { ctx, blanco, busEfectos: b } = this, t = ctx.currentTime, g = 0.34 / (1 + d / 7);
+    for (let i = 0; i < 22; i++) { const k = i / 22; chasquido(ctx, blanco, b, { t: t + k * 1.3 + Math.random() * 0.05, dur: 0.05, ataque: 0.008, g: g * (1 - k) ** 1.4 * (0.5 + Math.random() * 0.5), f: 700 + Math.random() * 900, q: 0.7 }); }
+  }
+
+  // Dos ladridos cortos; un perro grande ladra mas grave. d = distancia en metros
+  ladrido(d, talla = 1) {
+    if (!this._listo() || d > 90) return;
+    const { ctx, blanco, busEfectos: b } = this, t0 = ctx.currentTime, g = 0.3 / (1 + d / 10), f = 430 / talla;
+    for (const q of [0, 0.24 + Math.random() * 0.1]) {
+      tono(ctx, b, { f, hasta: f * 0.55, t: t0 + q, dur: 0.11, g: g * 0.8, onda: 'sawtooth', caida: 0.07 });
+      chasquido(ctx, blanco, b, { t: t0 + q, dur: 0.1, ataque: 0.01, g, f: f * 2.6, hasta: f * 1.5, q: 1.6 });
+    }
+  }
+
   // Puertas del trole: soplido de aire y dos notas. d = distancia en metros
   puertasTrole(abre, d) {
     if (!this._listo() || d > 60) return;

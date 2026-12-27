@@ -37,6 +37,7 @@ export const HTML_HUD = `
     <b class="iu-norte"><span data-r="norte">N</span></b>
   </div>
   <div class="iu-calle iu-loza" data-r="placa"><p data-r="calle"></p><p class="iu-barrio" data-r="barrio"></p></div>
+  <p class="iu-dialogo iu-esmalte" data-r="dialogo" role="status" hidden><strong></strong><span></span></p>
   <p class="iu-ayuda iu-loza" data-r="ayuda" role="status" hidden></p>
   <div class="iu-tablero">
     <div class="iu-monte" data-r="monte">
@@ -199,6 +200,15 @@ export class Hud {
     this.r.fiNombre.textContent = nombre;
     this.r.fiTexto.textContent = texto;
     this._mostrarUnRato('ficha', ms, () => { this.r.ficha.hidden = true; });
+  }
+
+  /** Frase de una conversación, con el nombre de quien habla; sin texto, se quita. */
+  dialogo(nombre, texto) {
+    const n = this.r.dialogo;
+    n.hidden = !texto;
+    if (!texto) return;
+    n.firstChild.textContent = nombre;
+    n.lastChild.textContent = texto;
   }
 
   ayuda(texto) {

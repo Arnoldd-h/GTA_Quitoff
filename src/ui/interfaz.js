@@ -126,6 +126,7 @@ export class Interfaz {
   mensaje(texto, opciones) { this.hud.mensaje(texto, opciones); }
   titular(texto, subtitulo) { this.hud.titular(texto, subtitulo); }
   ayuda(texto) { this.hud.ayuda(texto); }
+  dialogo(nombre, texto) { this.hud.dialogo(nombre, texto); }
   ficha(nombre, texto, paso, ms) {         // en modo foto el tablero está oculto: se enseña solo la ficha
     this.hud.ficha(nombre, texto, paso, ms);
     this._prestado('.iu-ficha', ms);

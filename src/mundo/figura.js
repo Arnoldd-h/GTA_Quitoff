@@ -28,7 +28,7 @@ vec3 posar(vec3 p,float n){   // n: 1 punto, 0 direccion (normales)
     float tor=-sin(fa)*mix(.07,.17,anda.z)*anda.y;
     if(pt==3.||pt==4.){
       float d=pt==3.?-1.:1., f=fa+(pt==3.?3.14159:0.), h=anda.y*mix(.42,.80,anda.z)*sin(f)-.10*anda.z*anda.y, co=.16+.14*anda.y+1.35*anda.z*anda.y+.25*ag; h+=.03*sin(tiempo*1.5+instanceMatrix[3].x*3.);
-      h=mix(h,.55,ai); co=mix(co,.7,ai); h=mix(h,.55,pose.y); co=mix(co,.85,pose.y);
+      h=mix(h,.55,ai); co=mix(co,.7,ai); h=mix(h,.35,pose.y); co=mix(co,.78,pose.y);
       if(pt==4.){ float a=clamp(pose.z,0.,1.), b=clamp(pose.z-1.,0.,1.); h=mix(h,.55,a); co=mix(co,1.85,a); h=mix(h,2.55,b); co=mix(co,.45+.35*sin(tiempo*9.),b); }
       p=girX(p,1.13*n,co*smoothstep(1.19,1.07,y)); p=girX(p,1.41*n,h);
     } else {
@@ -83,7 +83,7 @@ export class Figuras {
     const d = U.soldir.value; this._R = Math.min(14, 2 + 1.8 * Math.hypot(d.x, d.z) / Math.max(.07, d.y)); this.n = this.m.map(() => [0, 0]); this.np = 0;
   }
   /** El radio deja sitio a la sombra: quien esta justo fuera del cuadro todavia la proyecta dentro, y con el sol bajo es larga. */
-  seVe(p) { const B = this._B || (this._B = new THREE.Sphere(new THREE.Vector3(), 4)); B.center.set(p.x, p.y + 1, p.z); B.radius = this._R; return this._F.intersectsSphere(B); }
+  seVe(p) { if (!this._F) return false; const B = this._B || (this._B = new THREE.Sphere(new THREE.Vector3(), 4)); B.center.set(p.x, p.y + 1, p.z); B.radius = this._R; return this._F.intersectsSphere(B); }
   /** Pone una persona en este cuadro. p: x y z rumbo k fase amp corre inc agacha sienta brazo cabeza cab ropa ; cerca: con todo el detalle */
   pon(p, cerca) {
     const L = this.m[p.k]; if (!L) return; let q = cerca && this.n[p.k][0] < CERCA ? 0 : 1; if (!L[q]) q = 1 - q; const im = L[q], i = this.n[p.k][q]; if (!im || i >= im.instanceMatrix.count) return; this.n[p.k][q]++;

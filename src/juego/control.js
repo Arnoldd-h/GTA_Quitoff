@@ -57,7 +57,7 @@ export class Camara {
     this.r += e.cx * this.sens * (o.apunta ? .6 : 1); if (e.zoom) this.zPie = lim(this.zPie * (1 + e.zoom * .12), 1.5, 6);
     if (e.mando && !Math.abs(e.cx) && o.v > 1) { this.quieto += dt; if (this.quieto > 1.2) this.r = lerpA(this.r, o.rumbo, exp(dt, .7) * Math.abs(Math.sin(o.rumbo - this.r))); } else this.quieto = 0;   // con mando, se recoloca sola
     const r = this.r + (e.atras ? Math.PI : 0), ci = Math.cos(this.i), fx = Math.sin(r), fz = -Math.cos(r), ap = o.apunta;
-    this.alto += ((ap ? 1.6 : 1.52) - .42 * Math.max(0, o.agacha || 0) - this.alto) * exp(dt, 9); this.hom += ((ap ? .52 : .40) * this.lado - this.hom) * exp(dt, 8);
+    this.alto += ((ap ? 1.6 : 1.52) - .42 * Math.max(0, o.agacha || 0) - .1 * (o.sienta || 0) - this.alto) * exp(dt, 9); this.hom += ((ap ? .52 : .40) * this.lado - this.hom) * exp(dt, 8);
     const y = this._alto(o, false, dt) + this.alto + (o.salto || 0) * .8, dis = ap ? 1.35 : this.zPie + .5 * (o.corre || 0), ys = y + Math.sin(this.i) * dis * .5;
     const libre = (h) => { const q = h * Math.min(1, this.S.rayo(o.x, o.z, o.x - fz * h * 1.6, o.z + fx * h * 1.6, y)), x = o.x - fz * q, z = o.z + fx * q; return [q, this.S.rayo(x, z, x - fx * dis * ci, z - fz * dis * ci, ys)]; };
     let [h, li] = libre(this.hom); if (li * dis < 1.6) for (const p of [0, -this.hom]) { const o2 = libre(p); if (o2[1] > li + .12) [h, li] = o2; }   // en veredas estrechas pasa por encima del otro hombro

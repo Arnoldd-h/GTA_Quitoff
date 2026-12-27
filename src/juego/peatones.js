@@ -16,7 +16,7 @@ export class Peatones {
     if (cam && D < 80) { const fx = -Math.sin(cam.r), fz = -Math.cos(cam.r); if (((q.x - cam.x) * fx + (q.z - cam.z) * fz) / D > .4 && !this.inicio) return; }
     const p = this.crear(q.x, q.y + .15, q.z, Math.atan2(q.dx, -q.dz)); Object.assign(p, { e: a, sd: d, s, lat: .55 + Math.random() * .7 }); return p;
   }
-  asustar(x, z, r) { for (const p of this.l) if ((p.est === 'camina' || p.est === 'saluda') && Math.hypot(p.x - x, p.z - z) < r) { p.est = 'huye'; p.t = 3 + Math.random() * 3; p.rumbo = Math.atan2(p.x - x, -(p.z - z)) + (Math.random() - .5); } }
+  asustar(x, z, r) { for (const p of this.l) if ((p.est === 'camina' || p.est === 'saluda' || p.est === 'sentado' || p.est === 'charla' || p.est === 'platica') && Math.hypot(p.x - x, p.z - z) < r) { p.par = null; if (p.banca) { p.banca = null; p.py = undefined; } p.est = 'huye'; p.t = 3 + Math.random() * 3; p.rumbo = Math.atan2(p.x - x, -(p.z - z)) + (Math.random() - .5); } }
   /** Se detiene, mira al jugador y levanta la mano. Devuelve lo que dice. */
   saluda(p, f) { p.antes = p.est; p.est = 'saluda'; p.t = 2.6; p.mira = Math.atan2(f.x - p.x, -(f.z - p.z)); return azar(FRASES); }
 
@@ -42,14 +42,16 @@ export class Peatones {
     const moja = this.lluvia > .12;
     for (let i = this.l.length; i--;) {
       const p = this.l[i], d = Math.hypot(p.x - f.x, p.z - f.z), yo = p.est === 'jugador'; if (d > 135 && !p.fijo) { this.l.splice(i, 1); continue; }
+      if (p.sinPar > 0) p.sinPar -= dt;
       if (p.est === 'camina' && p.e) this._camina(p, dt, autos); else if (p.est === 'huye') this._huye(p, dt); else if (p.est === 'cae') this._cae(p, dt);
-      else if (p.est === 'saluda') { p.v *= 1 - Math.min(1, 6 * dt); p.t -= dt; p.rumbo += norm(p.mira - p.rumbo) * Math.min(1, dt * 6); if (p.t <= 0) p.est = p.antes; }
+      else if (p.est === 'saluda') { p.v *= 1 - Math.min(1, 6 * dt); p.t -= dt; if (!p.banca) p.rumbo += norm(p.mira - p.rumbo) * Math.min(1, dt * 6); if (p.t <= 0) p.est = p.antes; }
+      else if (p.est === 'charla' || p.est === 'platica') { p.v *= 1 - Math.min(1, 6 * dt); if (!p.banca) p.rumbo += norm(p.mira - p.rumbo) * Math.min(1, dt * 6); if (p.est === 'platica') { p.t -= dt; if (p.t <= 0 || !p.par || p.par.par !== p) { p.est = 'camina'; p.par = null; p.sinPar = 45; } } }
       else if (p.est === 'va') { const dx = p.tx - p.x, dz = p.tz - p.z, D = Math.hypot(dx, dz); p.v += (1.5 - p.v) * Math.min(1, dt * 5); if (D < .25) { if (p.alLlegar) p.alLlegar(p); } else { p.rumbo += norm(Math.atan2(dx, -dz) - p.rumbo) * Math.min(1, dt * 8); p.x += dx / D * Math.min(D, p.v * dt); p.z += dz / D * Math.min(D, p.v * dt); } }
       else if (!yo) p.v *= 1 - Math.min(1, 5 * dt);
       if (p.py !== undefined) p.y += (p.py - p.y) * Math.min(1, dt * 8); else if (!p.enTrole) p.y += (this.S.en(p.x, p.z, p.y + .4).y - p.y) * Math.min(1, dt * 14);
       if (!yo) {
-        andares(p, dt); p.abre = moja && !!p.paraguas && (p.est === 'camina' || p.est === 'quieto' || p.est === 'saluda'); const b = p.abre ? 1 : p.est === 'saluda' && p.t < 2.2 ? 2 : 0; p.brazo += (b - p.brazo) * Math.min(1, dt * 6);
-        const mira = d < 7 && (p.est === 'camina' || p.est === 'vende' || p.est === 'espera') ? Math.max(-1, Math.min(1, norm(Math.atan2(f.x - p.x, -(f.z - p.z)) - p.rumbo))) : 0; p.cabeza += ((Math.abs(mira) < .99 ? mira * .75 : 0) - p.cabeza) * Math.min(1, dt * 3);   // miran a quien pasa cerca
+        andares(p, dt); p.sienta += ((p.banca ? 1 : 0) - p.sienta) * Math.min(1, dt * 5); p.abre = moja && !!p.paraguas && (p.est === 'camina' || p.est === 'quieto' || p.est === 'saluda'); const b = p.abre ? 1 : p.est === 'saluda' && p.t < 2.2 ? 2 : 0; p.brazo += (b - p.brazo) * Math.min(1, dt * 6);
+        const mira = d < 7 && (p.est === 'camina' || p.est === 'vende' || p.est === 'espera' || p.est === 'sentado') ? Math.max(-1, Math.min(1, norm(Math.atan2(f.x - p.x, -(f.z - p.z)) - p.rumbo))) : 0; p.cabeza += ((Math.abs(mira) < .99 ? mira * .75 : 0) - p.cabeza) * Math.min(1, dt * 3);   // miran a quien pasa cerca
       }
       if (p.est !== 'cae' && !p.enTrole && p.py === undefined) for (const v of autos) {
         const rx = p.x - v.x, rz = p.z - v.z; if (rx * rx + rz * rz > 60 || Math.abs(p.y - v.y) > 1.6) continue; const s = Math.sin(v.rumbo), co = Math.cos(v.rumbo), a = rx * s - rz * co, l = rx * co + rz * s; if (Math.abs(a) >= v.M.largo / 2 + .2 || Math.abs(l) >= v.r + .2) continue;

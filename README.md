@@ -9,7 +9,7 @@
 
 # GTA_Quitoff
 
-Quito a escala real en el navegador, para recorrerlo en auto o a pie: del Panecillo a La Carolina, con unos 630 km de calles y 77.000 edificios. Es un mundo abierto para explorar: se puede tomar el trolebús, fotografiar lugares, seguir paseos guiados y juntar vehículos. Todavía no tiene misiones.
+Quito a escala real en el navegador, para recorrerlo en auto o a pie: del Panecillo a La Carolina, con unos 630 km de calles y 77.000 edificios. Es un mundo abierto para explorar: se puede tomar el trolebús, fotografiar lugares, seguir paseos guiados, juntar vehículos, sentarse en una plaza y conversar con la gente. Todavía no tiene misiones.
 
 La geometría sale de datos abiertos procesados con Python, los modelos y las fachadas se generan con scripts de Blender, y el juego está escrito en JavaScript con Three.js y GLSL. No usa motor de videojuego: la física, el tráfico, el sonido y la interfaz están programados en este repositorio.
 
@@ -41,7 +41,7 @@ Al ejecutarse, el juego depende de una sola librería, Three.js. Vite solo hace 
 
 | Tecnología | Qué hace aquí |
 |---|---|
-| **JavaScript** ES2022 | Todo el juego: 4.500 líneas en módulos ES, sin framework ([`src/`](src)) |
+| **JavaScript** ES2022 | Todo el juego: 4.900 líneas en módulos ES, sin framework ([`src/`](src)) |
 | **Three.js** 0.188 | Escena, cámara, sombras, instancias y modelos GLB sobre WebGL 2 ([`src/mundo/`](src/mundo)) |
 | **GLSL** ES 3.00 | Fachadas, asfalto, charcos, ventanas encendidas, cielo, lluvia y reflejos ([`ciudad.js`](src/mundo/ciudad.js), [`cielo.js`](src/mundo/cielo.js), [`acabado.js`](src/mundo/acabado.js)) |
 | **Web Audio** | Motor, neumáticos, lluvia y cuatro emisoras de radio, todo sintetizado ([`src/audio/`](src/audio)) |
@@ -52,7 +52,7 @@ Al ejecutarse, el juego depende de una sola librería, Three.js. Vite solo hace 
 | **NumPy** y **SciPy** | Relieve, vértices, normales e índices ([`1_terreno.py`](pipeline/1_terreno.py), [`7_edificios.py`](pipeline/7_edificios.py)) |
 | **Shapely** 2.1 | Bordes de calzada, veredas, cruces, puentes y recortes ([`4_prep.py`](pipeline/4_prep.py), [`6_suelo.py`](pipeline/6_suelo.py)) |
 | **Numba** 0.61 | Compresor propio de texturas BC7 y BC5 ([`bc.py`](pipeline/bc.py)) |
-| **Blender** 5.0 | 37 scripts para lugares, vehículos, peatones, mobiliario y fachadas; las fachadas se renderizan con Cycles ([`blender/scripts/`](blender/scripts)) |
+| **Blender** 5.0 | 38 scripts para lugares, vehículos, peatones, mobiliario y fachadas; las fachadas se renderizan con Cycles ([`blender/scripts/`](blender/scripts)) |
 | **OpenCV** y **Pillow** | Revoque, grietas, humedad y grafitis de las fachadas ([`fachadas_post.py`](blender/scripts/fachadas_post.py)) |
 
 ## Cómo funciona
@@ -102,7 +102,7 @@ Un vértice de edificio ocupa 20 bytes: posición en centímetros, capa de textu
 
 ### Modelos y texturas
 
-Los 90 modelos GLB (18 lugares, 11 vehículos, 10 personas y 51 objetos de la calle) se arman por piezas con `bpy`. Los lugares, los vehículos y las personas llevan dos niveles de detalle.
+Los 91 modelos GLB (18 lugares, 11 vehículos, 10 personas, un perro y 51 objetos de la calle) se arman por piezas con `bpy`. Los lugares, los vehículos y las personas llevan dos niveles de detalle.
 
 Cada fachada se modela en 3D y un render de Cycles saca a la vez sus tres mapas, alineados al píxel. Después, NumPy y OpenCV la envejecen.
 
@@ -188,6 +188,13 @@ Lo que se dibuja es la postura intermedia entre los dos últimos pasos, para que
 
 A pie, el movimiento es relativo a la cámara y tiene inercia: arranca, frena y gira en unos pasos ([`personaje.js`](src/juego/personaje.js)). La cámara orbita sobre el hombro con el ratón. Si hay una pared cerca, un rayo mide el sitio libre, una búsqueda binaria afina el punto exacto y, si hace falta, la cámara cambia de hombro ([`control.js`](src/juego/control.js)).
 
+### Vida en las calles
+
+- **Bancas:** cada una tiene dos asientos calculados a partir de su posición y su giro ([`bancas.js`](src/juego/bancas.js)). Un hash del asiento y de la media hora decide cuáles ocupa la gente.
+- **Palomas:** hasta tres bandadas sobre la piedra de las plazas, que se lee del mapa de superficies ([`palomas.js`](src/juego/palomas.js)). El vuelo es un arco entre dos puntos libres de muros. Las alas se pliegan y baten en el shader de vértices, con una sola malla por instancias ([`aves.js`](src/mundo/aves.js)).
+- **Perros:** una máquina de estados sobre el grafo de calles: pasear, olfatear, sentarse, seguir y huir ([`perros.js`](src/juego/perros.js)). El modelo se articula en el shader y su pelaje sale de máscaras guardadas en el color de los vértices, así que un solo GLB da seis pelajes ([`canes.js`](src/mundo/canes.js)).
+- **Conversaciones:** cada tema lleva una condición y un peso, y se sortea entre los que vienen al caso: el pronóstico real del día, la hora, la parada cercana o un lugar sin fotografiar ([`charlas.js`](src/juego/charlas.js)).
+
 ### Clima
 
 Cada día se sortea a partir de los datos históricos de Quito ([`clima.js`](src/juego/clima.js)). Que llueva depende del mes, de si llovió el día anterior y de una anomalía de temporada que cambia despacio. La hora del aguacero sale del reparto horario de ERA5, y su cantidad, de las normales de la estación INAMHI. En 300 años simulados, los días de lluvia de cada mes se apartan como mucho 1,2 de los reales. Los milímetros por hora mueven a la vez el cielo, los charcos, el agarre, el tráfico, los peatones y el sonido.
@@ -268,10 +275,10 @@ src/
   audio/           motor, ambiente y radio
 pipeline/          Python: de los datos abiertos a las teselas
 blender/scripts/   Python para Blender: modelos y fachadas
-blender/out/       112 archivos .blend editables
+blender/out/       113 archivos .blend editables
 public/assets/     ciudad, modelos y texturas que carga el juego
 datos/             datos de partida e intermedios
-pruebas/           comprobaciones de física, manejo, personaje, clima, trolebús, partidas, calles y alturas
+pruebas/           comprobaciones de física, manejo, personaje, clima, trolebús, partidas, vida en las plazas, calles y alturas
 dist/              juego compilado
 docs/              página de cómo se hizo e imágenes
 ```
@@ -297,6 +304,7 @@ node pruebas/fisica.mjs     # aceleración, frenado, rutas y semáforos
 node pruebas/conduccion.mjs # volante, pedales, cámara y dibujo entre pasos
 node pruebas/personaje.mjs  # barandas, cámara junto a paredes y mando
 node pruebas/trole.mjs      # recorrido, andenes, muros, objetos y cruces del trolebús
+node pruebas/vida.mjs       # bancas, palomas, perros y conversaciones
 node pruebas/partidas.mjs   # archivos rotos, falta de espacio y paseos
 node pruebas/clima.mjs      # clima simulado frente al histórico
 node pruebas/calles.mjs     # calles tapadas por edificios u objetos

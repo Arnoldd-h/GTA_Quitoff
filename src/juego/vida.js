@@ -22,12 +22,15 @@ export class Vida {
   /** Lo que haria la tecla E (o F) aqui: {texto, hacer}. */
   _accion(f) {
     const J = this.J; if (J.viaje) { const w = J.viaje, p = J.trole.proxima(w.v); return w.pide ? { texto: `Bajas en ${p.n}`, hacer: () => { w.pide = false; } } : { texto: w.v.unidad.t > 0 ? `Pulsa E para bajar en ${p.n}` : `Pulsa E para bajar en la próxima: ${p.n}`, hacer: () => { w.pide = true; J.ui.mensaje(`Bajas en ${p.n}`, { tipo: 'info', ms: 2500 }); } }; }
-    if (J.modo !== 'pie' || J.sube) return null; const p = J.pie, t = J.trole.cerca(p);
+    if (J.asiento) return J.asiento.sale ? null : { texto: 'Muévete o pulsa E para levantarte', hacer: () => J.bancas.levanta() };
+    if (J.modo !== 'pie' || J.sube) return null; if (J.charlas.act) return { texto: J.charlas.ultima ? 'Pulsa E para despedirte' : 'Pulsa E para seguir', hacer: () => J.charlas.sigue() }; const p = J.pie, t = J.trole.cerca(p);
     if (t && t.u) return { texto: `Pulsa E para subir al trole. Próxima: ${J.trole.par[(t.p.i + 1) % J.trole.par.length].n}`, hacer: () => { if (J.trole.sube(t.u) !== false) J.ui.mensaje('Pulsa C para cambiar de vista y E para bajar', { tipo: 'info', ms: 5000 }); } };
-    let m = null, md = 2.6; for (const q of J.gente.l) { if (q === p || q.oculto || !['camina', 'quieto', 'vende', 'espera'].includes(q.est)) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < md) { md = d; m = q; } }
+    let m = null, md = 2.6; for (const q of J.gente.l) { if (q === p || q.oculto || !['camina', 'quieto', 'vende', 'espera', 'sentado'].includes(q.est)) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < md) { md = d; m = q; } }
     if (m && m.est === 'vende') return { texto: `Pulsa E para comprar: ${m.puesto.toLowerCase()}`, hacer: () => { const di = J.gente.saluda(m, p); J.vida = Math.min(100, J.vida + 25); J.son.ui('compra'); J.ui.mensaje(`${m.puesto}. ${di}`, { tipo: 'exito', ms: 3000 }); } };
+    const can = J.perros.cerca(p); if (can && can.est !== 'sigue' && (!m || Math.hypot(can.x - p.x, can.z - p.z) < md)) return { texto: 'Pulsa E para acariciar al perro', hacer: () => { J.perros.acaricia(can); J.ui.mensaje('Le caíste bien: te seguirá un rato', { tipo: 'info', ms: 3500 }); } };
+    const b = J.bancas.libre(p); if (b && (!m || Math.hypot(b.x - p.x, b.z - p.z) < md)) return { texto: 'Pulsa E para sentarte', hacer: () => J.bancas.sienta(b) };
     let v = null, vd = 4.2; for (const q of J.flota.l) { if (q.ia === 'linea') continue; const d = Math.hypot(q.x - p.x, q.z - p.z) - q.r * .6; if (d < vd && q.vel < 7 && Math.abs(q.y - p.y) < 2.5) { vd = d; v = q; } } if (v) { const d = puerta(v, p); if (!m || Math.hypot(d.x - p.x, d.z - p.z) < md) return { texto: 'Pulsa F para subir', hacer: null }; }
-    if (m) return { texto: 'Pulsa E para saludar', hacer: () => { p.saludo = 1.6; J.ui.mensaje(J.gente.saluda(m, p), { tipo: 'info', ms: 2600 }); } };
+    if (m) return { texto: 'Pulsa E para conversar', hacer: () => { p.saludo = 1.2; J.charlas.empieza(m); } };
     if (t) { const s = J.trole.falta(t.p); return { texto: `Parada ${t.p.n}. El trole llega en ${s < 50 ? 'menos de un minuto' : `${Math.round(s / 60) || 1} min`}`, hacer: null }; } return null;
   }
 }

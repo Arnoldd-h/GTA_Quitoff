@@ -27,7 +27,7 @@ Si va a tirones: Esc, Opciones, y baja la calidad gráfica, la distancia de dibu
 | Agacharse | Z | B |
 | Mirar sobre el hombro, a pie | Botón derecho | LT |
 | Cambiar de hombro, a pie | Q | |
-| Saludar, comprar o tomar el trole | E | X, a pie |
+| Conversar, sentarse, comprar, acariciar o tomar el trole | E | X, a pie |
 | Modo foto | P | |
 | Cambiar de cámara | C | Vista (Back) |
 | Bocina, en vehículo | H | X |
@@ -50,7 +50,11 @@ A pie, el ratón gira la cámara y el personaje camina hacia donde miras. Al emp
 - **Personaje**: diez para elegir, seis de ellos con ropa de color a tu gusto.
 - **Garaje**: cada tipo de vehículo que manejas queda guardado. Puedes sacarlo cuando quieras y pintarlo, salvo taxis, buses y patrulleros.
 - **Partidas**: tres ranuras en el navegador y una copia en archivo para llevar el progreso a otro equipo. Las fotos y las opciones no se incluyen.
-- **La gente**: saluda con E, o compra algo en los puestos de comida, que abren de 6:30 a 21:00. En las horas pico hay más tráfico y más gente; de madrugada, casi nadie. Con lluvia salen los paraguas.
+- **Bancas**: acércate a una y pulsa E para sentarte. Muévete o pulsa E para levantarte. De día, y si no llueve, también las usa la gente.
+- **Palomas**: hay bandadas en las plazas. Levantan vuelo si corres, si pasa un auto o si tocas la bocina. Si te quedas sentado un rato, se acercan.
+- **Perros callejeros**: pasean y descansan por las veredas. Con E los acaricias, y te siguen algo más de un minuto. Esquivan los autos: no se los puede atropellar.
+- **Conversar**: pulsa E junto a alguien. Hablan de lo que pasa en ese momento: la lluvia que viene en el pronóstico, la hora pico, el trole que esperan o el perro que te sigue. A veces te recomiendan un lugar que aún no has fotografiado; si llegas al final de la charla, el mapa te guía hasta él. Entre ellos también se paran a platicar.
+- **La gente**: compra algo con E en los puestos de comida, que abren de 6:30 a 21:00. En las horas pico hay más tráfico y más gente; de madrugada, casi nadie. Con lluvia salen los paraguas.
 
 ## Explorar los barrios
 
@@ -95,7 +99,7 @@ Estimado:
 - El ancho de algunas calles, las rampas de los pasos a desnivel y los detalles de los 18 lugares.
 - El diseño de las paradas del trolebús y su punto exacto: cada andén está en el hueco libre más cercano al que marca el mapa. Faltan dos por falta de sitio: Cumandá, sobre un viaducto, y el andén oeste de Recoleta, con una vereda de 1 m.
 
-Inventado: rótulos de negocios, personajes, emisoras y música.
+Inventado: rótulos de negocios, personajes, conversaciones, emisoras y música.
 
 ## Carpetas
 
@@ -105,11 +109,11 @@ Inventado: rótulos de negocios, personajes, emisoras y música.
 | `src/` | Código del juego |
 | `public/assets/` | Ciudad, modelos y texturas que carga el juego |
 | `blender/out/quito_ciudad.blend` | La ciudad entera en un archivo editable: terreno, calles, edificios por sectores de 1 km y lugares |
-| `blender/out/` | Archivos `.blend` editables por piezas: lugares, vehículos, peatones, mobiliario y fachadas |
+| `blender/out/` | Archivos `.blend` editables por piezas: lugares, vehículos, peatones, el perro, mobiliario y fachadas |
 | `blender/scripts/` | Scripts que crean esos modelos |
 | `pipeline/` | Scripts que convierten los datos reales en la ciudad |
 | `datos/` | Datos descargados e intermedios |
-| `pruebas/` | Comprobaciones de física, manejo, personaje, clima, trolebús, partidas, calles y alturas |
+| `pruebas/` | Comprobaciones de física, manejo, personaje, clima, trolebús, partidas, vida en las plazas, calles y alturas |
 | `docs/index.html` | Página de cómo se hizo: fotos reales junto a la misma vista en el juego. Se abre con doble clic |
 
 ## Actualizar la página
