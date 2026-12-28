@@ -26,7 +26,7 @@ const uno = (...lista) => (v) => lista.includes(v);
 const booleano = (v) => typeof v === 'boolean';
 
 const VALIDA = {
-  calidad: uno('baja', 'media', 'alta'),
+  calidad: uno('baja', 'media', 'alta', 'ultra'),
   distancia: entre(400, 1500),
   sombras: booleano,
   trafico: entre(0, 1),

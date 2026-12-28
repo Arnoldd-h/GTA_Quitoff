@@ -23,9 +23,16 @@ ED=np.array([b[1] for b in P["edif"]]+P["hitos"],object); ET=STRtree(ED)
 ZN=["agua","cancha","plaza","piedra","jardin","cesped","bosque"]; ZP=[(k,g) for k in ZN for g in P["zonas"].get(k,[])]; ZT=STRtree([g for _,g in ZP])
 def deportes():
     """Canchas duras en verde (9) o ladrillo (13); las pistas de atletismo, solo el anillo; dentro de ellas y en las canchas grandes, cesped."""
-    eo,no=osm("otros"); S={5:[],9:[],13:[]}
+    eo,no=osm("otros"); S={5:[],9:[],13:[]}; rios=[]; penas=[]
     for w in eo:
-        t=w.get("tags") or {}; l=t.get("leisure"); su=t.get("surface") or ""; sp=t.get("sport") or ""
+        t=w.get("tags") or {}
+        if w["type"]=="way" and t.get("waterway")=="river":
+            pr=[xz(*no[i]) for i in w["nodes"] if i in no]
+            if len(pr)>=2: rios.append(LineString(pr))
+        elif w["type"]=="way" and t.get("natural")=="cliff":
+            pr=[xz(*no[i]) for i in w["nodes"] if i in no]
+            if len(pr)>=2: penas.append(LineString(pr))
+        l=t.get("leisure"); su=t.get("surface") or ""; sp=t.get("sport") or ""
         if w["type"]!="way" or l not in("pitch","track") or su in("dirt","clay","ground","sand"): continue
         p=[xz(*no[i]) for i in w["nodes"] if i in no]
         if len(p)<4: continue
@@ -34,8 +41,8 @@ def deportes():
         elif l=="track": S[13].append(g)
         elif (sp.startswith("soccer") or su=="grass" or sp in("rugby","baseball")) and not dura or g.area>3000 and not dura: S[5].append(g)
         else: S[13 if sp=="tennis" or w["id"]%5<2 else 9].append(g)
-    return {k:(np.array(v,object),STRtree(v)) for k,v in S.items()}
-DEP=deportes()
+    return {k:(np.array(v,object),STRtree(v)) for k,v in S.items()}, (np.array(rios,object),STRtree(rios)), (np.array(penas,object),STRtree(penas))
+DEP,RIOS,PENAS=deportes()
 PI=[v for v in P["pie"]]; PG=np.array([LineString(v["p"]) for v in PI],object); PT=STRtree(PG)
 QT=np.array([shapely.Polygon(q).buffer(.05) for q in M["quita"]],object); QTr=STRtree(QT)
 U=shapely.union_all; VAC=shapely.Polygon()
@@ -76,7 +83,15 @@ def tesela(ix,iz):
         g=g.intersection(bg).difference(ya); L[k]=U([L[k],g]); ya=U([ya,g])
     pon(7,U([z["plaza"],z["piedra"]]+pl)); 
     if cm: pon(7,U(cm).intersection(verde))
-    pon(10,z["agua"])
+    rq=RIOS[0][RIOS[1].query(bg.buffer(28),"intersects")] if len(RIOS[0]) else []
+    pq_cl=PENAS[0][PENAS[1].query(bg.buffer(18),"intersects")] if len(PENAS[0]) else []
+    terraplen=R.buffer(18) if not R.is_empty else VAC
+    agua_rio=U([l.buffer(5.5) for l in rq]).difference(terraplen) if len(rq) else VAC
+    pon(10,U([z["agua"],agua_rio]))
+    roca_pena=[]
+    if len(rq): roca_pena.append(U([l.buffer(23.5) for l in rq]).difference(terraplen))
+    if len(pq_cl): roca_pena.append(U([l.buffer(13.5) for l in pq_cl]).difference(terraplen))
+    if roca_pena: pon(8,U(roca_pena))
     cub=[]
     for k in(13,9,5):
         h_=DEP[k][0][DEP[k][1].query(bg,"intersects")]

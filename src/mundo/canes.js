@@ -11,10 +11,10 @@ vec3 gX(vec3 p,float y,float z,float a){ float c=cos(a),s=sin(a); p.y-=y; p.z-=z
 vec3 gY(vec3 p,float z,float a){ float c=cos(a),s=sin(a); p.z-=z; p=vec3(c*p.x-s*p.z,p.y,c*p.z+s*p.x); p.z+=z; return p; }
 vec3 can(vec3 p,float n){   // n: 1 punto, 0 direccion
   float pt=floor(uv1.x*8.), f=gesto.x, am=gesto.y, se=gesto.w, co=gesto2.z, y=position.y, in_=se*.62;
-  if(pt==1.||pt==2.){ float g=f+(pt==1.?0.:3.14159); float a=am*(mix(.36,.62,co)*sin(g)), r=am*mix(.55,1.1,co)*pow(max(0.,cos(g)),1.5); p=gX(p,.22*n,-.20*n,-r*smoothstep(.27,.19,y)); p=gX(p,.42*n,-.20*n,a+se*.10); }
+  if(pt==1.||pt==2.){ float g=f+(pt==1.?0.:3.14159); float a=am*(mix(.36,.62,co)*sin(g)), r=am*mix(.55,1.1,co)*pow(max(0.,cos(g)),1.5); p=gX(p,.22*n,-.20*n,-r*(1.-smoothstep(.19,.27,y))); p=gX(p,.42*n,-.20*n,a+se*.10); }
   else if(pt==3.||pt==4.){
     float g=f+(pt==3.?3.14159:0.)+co*.7, a=am*(mix(.34,.66,co)*sin(g)), r=am*mix(.45,1.0,co)*pow(max(0.,cos(g)),1.5); a=mix(a,1.5,se); r=mix(-r*.6,-2.1,se);
-    p=gX(p,.27*n,.21*n,r*smoothstep(.31,.24,y)); p=gX(p,.43*n,.23*n,a); if(n>.5){ vec3 h=gX(vec3(0.,.43,.23),.42,-.20,in_); p.y+=h.y-.43; p.z+=h.z-.23; }
+    p=gX(p,.27*n,.21*n,r*(1.-smoothstep(.24,.31,y))); p=gX(p,.43*n,.23*n,a); if(n>.5){ vec3 h=gX(vec3(0.,.43,.23),.42,-.20,in_); p.y+=h.y-.43; p.z+=h.z-.23; }
   } else {
     if(pt==5.){ p=gX(p,.47*n,.33*n,-.45*gesto.z+.25*co); p=gY(p,.33*n,sin(tiempo*15.)*gesto.z*.75); }
     if(pt==6.){ p=gY(p,-.30*n,gesto2.y*(1.-gesto2.x)); p=gX(p,.47*n,-.25*n,-1.72*gesto2.x+in_*-.75+am*.05*sin(f*2.)+.05*sin(tiempo*1.4)*(1.-am)); }

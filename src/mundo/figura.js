@@ -23,14 +23,14 @@ void pierna(float f,float lado,out float cad,out float rod){
 vec3 posar(vec3 p,float n){   // n: 1 punto, 0 direccion (normales)
   float pt=floor(uv1.x*8.), y=position.y, fa=anda.x, ag=max(pose.x,0.), ai=max(-pose.x,0.), cl,rl,cr,rr; pierna(fa,1.,cl,rl); pierna(fa+3.14159,-1.,cr,rr);
   float al=.43*cos(cl)+.43*cos(cl-rl), ar=.43*cos(cr)+.43*cos(cr-rr), baja=(.86-max(al,ar))*(1.-pose.y)*(1.-ai)-.045*anda.z*anda.y*abs(cos(fa+.5));
-  if(pt==1.||pt==2.){ float c=pt==1.?cl:cr, r=pt==1.?rl:rr; float k=smoothstep(.55,.43,y); float pie=smoothstep(.135,.085,y); p=girX(p,.09*n,clamp(r-c,-.5,1.05)*.85*pie*(1.-ai)); p=girX(p,.49*n,-r*k); p=girX(p,.92*n,c); }
+  if(pt==1.||pt==2.){ float c=pt==1.?cl:cr, r=pt==1.?rl:rr; float k=(1.-smoothstep(.43,.55,y)); float pie=(1.-smoothstep(.085,.135,y)); p=girX(p,.09*n,clamp(r-c,-.5,1.05)*.85*pie*(1.-ai)); p=girX(p,.49*n,-r*k); p=girX(p,.92*n,c); }
   else {
     float tor=-sin(fa)*mix(.07,.17,anda.z)*anda.y;
     if(pt==3.||pt==4.){
       float d=pt==3.?-1.:1., f=fa+(pt==3.?3.14159:0.), h=anda.y*mix(.42,.80,anda.z)*sin(f)-.10*anda.z*anda.y, co=.16+.14*anda.y+1.35*anda.z*anda.y+.25*ag; h+=.03*sin(tiempo*1.5+instanceMatrix[3].x*3.);
       h=mix(h,.55,ai); co=mix(co,.7,ai); h=mix(h,.35,pose.y); co=mix(co,.78,pose.y);
       if(pt==4.){ float a=clamp(pose.z,0.,1.), b=clamp(pose.z-1.,0.,1.); h=mix(h,.55,a); co=mix(co,1.85,a); h=mix(h,2.55,b); co=mix(co,.45+.35*sin(tiempo*9.),b); }
-      p=girX(p,1.13*n,co*smoothstep(1.19,1.07,y)); p=girX(p,1.41*n,h);
+      p=girX(p,1.13*n,co*(1.-smoothstep(1.07,1.19,y))); p=girX(p,1.41*n,h);
     } else {
       float w=smoothstep(1.455,1.53,y); p=girY(p,(pose.w-tor)*w); if(n>.5) p.z-=.0035*sin(tiempo*1.7+instanceMatrix[3].z*5.)*smoothstep(1.05,1.28,y)*step(y,1.42);
     }

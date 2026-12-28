@@ -43,7 +43,7 @@ export class Peatones {
     for (let i = this.l.length; i--;) {
       const p = this.l[i], d = Math.hypot(p.x - f.x, p.z - f.z), yo = p.est === 'jugador'; if (d > 135 && !p.fijo) { this.l.splice(i, 1); continue; }
       if (p.sinPar > 0) p.sinPar -= dt;
-      if (p.est === 'camina' && p.e) this._camina(p, dt, autos); else if (p.est === 'huye') this._huye(p, dt); else if (p.est === 'cae') this._cae(p, dt);
+      if (p.emp > 0) this._empujado(p, dt); else if (p.est === 'camina' && p.e) this._camina(p, dt, autos); else if (p.est === 'huye') this._huye(p, dt); else if (p.est === 'cae') this._cae(p, dt);
       else if (p.est === 'saluda') { p.v *= 1 - Math.min(1, 6 * dt); p.t -= dt; if (!p.banca) p.rumbo += norm(p.mira - p.rumbo) * Math.min(1, dt * 6); if (p.t <= 0) p.est = p.antes; }
       else if (p.est === 'charla' || p.est === 'platica') { p.v *= 1 - Math.min(1, 6 * dt); if (!p.banca) p.rumbo += norm(p.mira - p.rumbo) * Math.min(1, dt * 6); if (p.est === 'platica') { p.t -= dt; if (p.t <= 0 || !p.par || p.par.par !== p) { p.est = 'camina'; p.par = null; p.sinPar = 45; } } }
       else if (p.est === 'va') { const dx = p.tx - p.x, dz = p.tz - p.z, D = Math.hypot(dx, dz); p.v += (1.5 - p.v) * Math.min(1, dt * 5); if (D < .25) { if (p.alLlegar) p.alLlegar(p); } else { p.rumbo += norm(Math.atan2(dx, -dz) - p.rumbo) * Math.min(1, dt * 8); p.x += dx / D * Math.min(D, p.v * dt); p.z += dz / D * Math.min(D, p.v * dt); } }
@@ -58,11 +58,29 @@ export class Peatones {
         if (v.vel > 2.5) { if (yo) { alAtropellar(p, v); continue; } p.est = 'cae'; p.t = 0; p.vx = v.vx * .8; p.vz = v.vz * .8; p.rumbo = v.rumbo + Math.PI; alAtropellar(p, v); } else if (!yo) { const g = Math.sign(l) || 1; p.x += co * g * .05; p.z += s * g * .05; }
       }
     }
+    this._capsulas();
+  }
+  /** Tras un empujon: resbala, pierde el paso y se aparta de las paredes. */
+  _empujado(p, dt) {
+    p.emp -= dt; p.x += p.pvx * dt; p.z += p.pvz * dt; const k = Math.exp(-dt * 6.5); p.pvx *= k; p.pvz *= k; p.v *= Math.exp(-dt * 5);
+    const h = this.S.chocaMuros(p.x, p.z, .32, p.y + .3); if (h) { p.x += h.nx * h.prof; p.z += h.nz * h.prof; p.pvx *= .2; p.pvz *= .2; }
+  }
+  /** Nadie atraviesa a nadie: capsulas de 34 cm. El jugador empuja; quien esta sentado, conversa o atiende un puesto no se mueve. */
+  _capsulas() {
+    const L = this.l.filter((p) => !p.oculto && !p.enTrole && p.est !== 'cae' && p.py === undefined && !p.banca), R = .68, libre = (p) => !p.fijo && (p.est === 'camina' || p.est === 'huye' || p.est === 'quieto');
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j], dx = b.x - a.x, dz = b.z - a.z; if (dx > R || dx < -R || dz > R || dz < -R || Math.abs(a.y - b.y) > 1.65) continue; const d = Math.hypot(dx, dz); if (d >= R) continue;
+      const nx = d > 1e-4 ? dx / d : Math.cos(i * 1.7), nz = d > 1e-4 ? dz / d : Math.sin(i * 1.7), ja = a.est === 'jugador', jb = b.est === 'jugador';
+      if (ja || jb) {   // al jugador ya lo aparta personaje.js
+        const y = ja ? a : b, p = ja ? b : a, s = ja ? 1 : -1; if (!libre(p) || p.emp > 0 || !(y.v > .5)) continue; const f = Math.min(3.8, Math.max(.8, y.v * .65)); p.pvx = nx * s * f; p.pvz = nz * s * f; p.emp = .5 + Math.min(.6, y.v * .1); if (p.lat !== undefined) p.lat = Math.max(.35, Math.min(1.85, p.lat + (Math.random() < .5 ? -.35 : .35))); continue;
+      }
+      const la = libre(a), lb = libre(b), m = R - d; if (!la && !lb) continue; const w = la && lb ? .5 : la ? 1 : 0; a.x -= nx * m * w; a.z -= nz * m * w; b.x += nx * m * (1 - w); b.z += nz * m * (1 - w);
+    }
   }
   /** Pone en pantalla a quien se ve desde la camara; aparte del movimiento, para que tambien valga con el mundo quieto del modo foto. */
   dibujar(C) {
     const F = this.fig, { x, z } = C.position; F.empieza(C);
-    for (const p of this.l) if (!p.oculto && !p.pegado && F.seVe(p)) F.pon(p, p.est === 'jugador' || Math.hypot(p.x - x, p.z - z) < 20);
+    for (const p of this.l) if (!p.oculto && !p.pegado && !p.sinFigura && F.seVe(p)) F.pon(p, p.est === 'jugador' || Math.hypot(p.x - x, p.z - z) < 20);
     F.termina();
   }
 }

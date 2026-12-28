@@ -4,7 +4,7 @@ import { binario, BASE } from './datos.js';
 import { U } from './ciudad.js';
 
 const NF = 26, NS = 14, C0 = 16, NC = 6;   // capas 16..21 (medianera y plantas bajas) se ven de cerca: van aparte, al doble de resolucion
-const LADO = { alta: { lejos: 2048, cerca: 2048, normal: 1024, suelo: 1024 }, media: { lejos: 1024, cerca: 2048, normal: 1024, suelo: 1024 }, baja: { lejos: 512, cerca: 1024, normal: 512, suelo: 512 } };
+const LADO = { ultra: { lejos: 2048, cerca: 2048, normal: 1024, suelo: 1024 }, alta: { lejos: 2048, cerca: 2048, normal: 1024, suelo: 1024 }, media: { lejos: 1024, cerca: 2048, normal: 1024, suelo: 1024 }, baja: { lejos: 512, cerca: 1024, normal: 512, suelo: 512 } };
 const num = (i) => String(i).padStart(2, '0');
 
 function pon(t, aniso, srgb) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }
@@ -43,7 +43,7 @@ async function pixeles(ruta, n) {
 }
 function arreglo(datos, n, capas, srgb, aniso) { const t = pon(new THREE.DataArrayTexture(datos, n, n, capas), aniso, srgb); t.format = THREE.RGBAFormat; t.generateMipmaps = true; t.needsUpdate = true; t.onUpdate = () => { t.source.data.data = null; t.onUpdate = null; }; return t; }
 async function sueltas(q, aniso, avance) {
-  const n = q === 'alta' ? 1024 : q === 'media' ? 512 : 256, m = Math.min(n, 512), P = n * n * 4, Q = m * m * 4, C = new Uint8Array(P * NF), N = new Uint8Array(Q * NF).fill(128);
+  const n = (q === 'alta' || q === 'ultra') ? 1024 : q === 'media' ? 512 : 256, m = Math.min(n, 512), P = n * n * 4, Q = m * m * 4, C = new Uint8Array(P * NF), N = new Uint8Array(Q * NF).fill(128);
   for (let i = 0; i < NF; i++) {
     const f = 'fachadas/f' + num(i), c = await pixeles(f + '_color.jpg', n); if (c) C.set(c, P * i); const k = await pixeles(f + '_mascara.png', n), a = P * i; for (let j = 0; j < P; j += 4) C[a + j + 3] = k ? 127.5 + (k[j] - k[j + 1]) * .5 : 255;
     const o = await pixeles(f + '_normal.jpg', m); if (o) N.set(o, Q * i); avance((i + 1) / (NF + NS));
@@ -52,10 +52,17 @@ async function sueltas(q, aniso, avance) {
   for (let i = 0; i < NS; i++) { const f = 'suelo/s' + num(i), c = await pixeles(f + '_color.jpg', m), o = await pixeles(f + '_normal.jpg', m); if (c) S.set(c, Q * i); if (o) T.set(o, Q * i); avance((NF + i + 1) / (NF + NS)); }
   U.sueC.value = arreglo(S, m, NS, true, aniso); U.sueN.value = arreglo(T, m, NS, false, aniso); U.corte.value.set(0, 0, 0);
 }
+/** Rugosidad y oclusion (40 capas de 512) y grano de cerca. Sin compresion BC5, o en calidad baja, se queda con valores planos. */
+async function superficie(R, calidad, aniso, bc5) {
+  const d = calidad !== 'baja' && bc5 ? await binario('tex/superficie.bin') : null; U.micro.value = calidad !== 'baja' ? await suelta('micro', aniso) : null; U.fino.value = d && U.micro.value ? 1 : 0;
+  if (!d) { U.supe.value = arreglo(new Uint8Array(4 * 40).fill(255), 1, 40, false, 1); return; }
+  const { lado, capas, bytes } = d.extra, t = U.supe.value = vacio(R, lado, capas, THREE.RED_GREEN_RGTC2_Format, 2, false); t.userData.gl = bc5.COMPRESSED_RED_GREEN_RGTC2_EXT; for (let i = 0; i < capas; i++) sube(R, t, i, d.s.subarray(i * bytes, (i + 1) * bytes), lado);
+}
 export async function cargarTexturas(R, calidad, aniso, avance) {
   const e = R.extensions, bc7 = e.get('EXT_texture_compression_bptc'), bc5 = e.get('EXT_texture_compression_rgtc');
   const x = Promise.all([suelta('desgaste', aniso), suelta('ruido', 2), suelta('detalles', aniso, false), new THREE.TextureLoader().loadAsync(BASE + 'suelo/aerea.jpg')]);
   if (bc7 && bc5 && !cargarTexturas.sinComprimir) await comprimidas(R, calidad, aniso, avance, bc7, bc5); else await sueltas(calidad, aniso, avance);
+  await superficie(R, calidad, Math.min(4, aniso), cargarTexturas.sinComprimir ? null : bc5);
   const [d, r, t, a] = await x; U.desg.value = d; U.ruido.value = r; U.detal.value = t; if (t) t.colorSpace = THREE.SRGBColorSpace; a.colorSpace = THREE.SRGBColorSpace; a.anisotropy = 4; U.aerea.value = a;
 }
 

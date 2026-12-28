@@ -13,13 +13,17 @@ export const CONTROLES = [
   ['Agacharse', ['Z'], 'B'],
   ['Mirar sobre el hombro, a pie', ['Botón derecho'], 'LT'],
   ['Cambiar de hombro, a pie', ['Q'], ''],
-  ['Mirar atrás', ['V'], 'Pulsar palanca derecha'],
+  ['Mirar atrás', ['X'], 'Pulsar palanca derecha'],
   ['Conversar, sentarse, comprar o tomar el trole', ['E'], 'X'],
   ['Modo foto', ['P'], ''],
   ['Subir o bajar del vehículo', ['F'], 'Y'],
+  ['Pedir un helicóptero', ['G'], ''],
+  ['Helicóptero: subir', ['Espacio', 'E'], 'A'],
+  ['Helicóptero: bajar', ['Mayús', 'Q'], 'B'],
   ['Bocina', ['H'], 'X, en vehículo'],
   ['Cambiar de emisora', ['R'], 'Cruceta derecha'],
-  ['Cambiar de cámara', ['C'], 'Vista (Back)'],
+  ['Cambiar de cámara', ['V'], 'Vista (Back)'],
+  ['Cambiar el clima', ['C'], ''],
   ['Luces', ['L'], 'Cruceta arriba'],
   ['Abrir el mapa', ['M'], 'Cruceta abajo'],
   ['Guía a un barrio nuevo', ['N'], 'Menú, Barrios'],
@@ -36,7 +40,7 @@ const EPOCAS = [['real', 'La fecha de hoy'], ...['Enero', 'Febrero', 'Marzo', 'A
 
 const CAMPOS = [
   { t: 'Imagen' },
-  { k: 'calidad', n: 'Calidad gráfica', op: [['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta']], nota: 'Baja la calidad si el juego va a tirones.' },
+  { k: 'calidad', n: 'Calidad gráfica', op: [['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta'], ['ultra', 'Ultra']], nota: 'Baja la calidad si el juego va a tirones. Alta añade brillos, rayos de sol y banderines; Ultra, además, sombras hasta 240 m y reflejos en el piso mojado. Las dos piden una gráfica dedicada.' },
   { k: 'distancia', n: 'Distancia de dibujado', min: 400, max: 1500, paso: 50, ver: (v) => `${v} m`, lento: true },
   { k: 'sombras', n: 'Sombras', si: true },
   { k: 'cuadros', n: 'Mostrar cuadros por segundo', si: true },
@@ -89,7 +93,8 @@ const PANELES = {
     <dt>Relieve</dt><dd>AWS Terrain Tiles / SRTM</dd>
     <dt>Texturas</dt><dd>ambientCG (CC0)</dd>
     <dt>Motor gráfico</dt><dd>Three.js, licencia MIT</dd>
-    <dt>Música y sonido</dt><dd>Se generan mientras juegas. Las emisoras, sus locutores y sus temas son inventados.</dd></dl>
+    <dt>Música y sonido</dt><dd>Los efectos se generan mientras juegas. Las emisoras son radios reales de Ecuador que se escuchan en vivo por internet; sin conexión suena música generada por el juego. Las frases de los locutores son inventadas.</dd>
+    <dt>Color de laderas y vegetación</dt><dd>Imágenes satelitales Esri World Imagery (Esri, Maxar, Earthstar Geographics)</dd></dl>
     <p>Los personajes y los rótulos comerciales son ficticios.</p></div>`,
 };
 

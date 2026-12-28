@@ -1,5 +1,5 @@
 """Rebaja las calles de ladera con pendientes imposibles: suaviza el relieve solo debajo de ellas y suma la misma diferencia de altura a todo lo que ya se apoyaba ahi.
-Va despues de 8b_parques.py y de paradas.py. Se puede repetir: parte siempre del relieve original, que guarda como H0 en terreno.npz.
+Va despues de 8b_parques.py y de paradas.py. Se puede repetir: parte siempre del relieve original, que guarda como H0 en terreno.npz (tras 1b_banquear_vias.py, el banqueado).
 No toca los puentes, tuneles y rampas, los lugares modelados ni las paradas del trolebus: cerca de ellos el cambio se apaga.
 Uso: python pipeline/4d_rasantes.py [--prueba]    Imprime las teselas tocadas, para rehacer solo esas: 6_suelo.py t ... , 6b_marco.py t ... , 7_edificios.py t ... ; despues 10_lejana.py"""
 from geo import *; from binario import *; import pickle, sys, shapely
@@ -80,5 +80,5 @@ for e in TJ["aristas"]:
     if len(l)>len(c): puntos+=len(l)-len(c); e["p"]=[round(float(q),2) for p in l for q in p]
 print("vertices anadidos al trafico",puntos)
 json.dump(TJ,open(A/"ciudad"/"trafico.json","w",encoding="utf8"),ensure_ascii=False,separators=(",",":"))
-N["H"]=nuevo; N["H0"]=H0.astype(np.float32); np.savez(D/"terreno.npz",**N)
+N["H"]=nuevo; N["H0"]=H0.astype(np.float32); np.savez(D/"terreno.npz",**N); np.savez(D/"terreno_objetos.npz",x0=N["x0"],z0=N["z0"],H=nuevo)   # sobre este relieve quedan apoyados los objetos (ver 1c_actualizar_y.py)
 guardar(A/"ciudad"/"relieve.bin",dict(h=nuevo),dict(x0=T.x0,z0=T.z0,nx=nx,nz=nz,celda=CELDA))

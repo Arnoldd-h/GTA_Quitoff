@@ -42,8 +42,8 @@ export class Suelo {
     const p = H[j * n + i], q = H[j * n + i + 1], r = H[(j + 1) * n + i], t = H[(j + 1) * n + i + 1];
     return a >= b ? p + (q - p) * a + (t - q) * b : p + (t - r) * a + (r - p) * b;
   }
-  ponClases(ix, iz, c) { this.clases.set(ix + ',' + iz, c); }
-  quitaClases(ix, iz) { this.clases.delete(ix + ',' + iz); }
+  ponClases(ix, iz, c) { this.clases.set(ix + ',' + iz, c); this.cambios = (this.cambios || 0) + 1; }
+  quitaClases(ix, iz) { this.clases.delete(ix + ',' + iz); this.cambios++; }
   // 0-2 calzada, 3 acera, 4 lote, 5 cesped, 6 tierra, 7 plaza, 9 cancha, 10 agua ; -1 sin datos
   clase(x, z) {
     const ix = Math.floor(x / TAM), iz = Math.floor(z / TAM);
@@ -73,6 +73,8 @@ export class Suelo {
     if (r.y < -1e8) { if (corte && l) { r.y = y; } else { r.y = yt; } r.tramo = null; }
     return r;
   }
+  /** true si a ras de suelo hay una calle hundida o un puente bajo: ahi no puede crecer nada. */
+  ocupa(x, z) { if (!this.cajon.has(clave(Math.floor(x / CELDA_D), Math.floor(z / CELDA_D)))) return false; const y = this.relieve(x, z), q = this.en(x, z, y + 3); return !!q.tramo && (q.tipo === 'z' || q.y > y - .5); }
   /** true si algun tramo de t pasa por el punto, a la altura que sea. */
   _cubre(t, l, x, z) {
     for (let m = 0; m < l.length; m += 2) {
@@ -120,6 +122,22 @@ export class Suelo {
       }
     }
     return prof > 0 ? { nx, nz, prof } : null;
+  }
+  /** Cota de azotea si (x, z) cae dentro de la huella de un edificio cargado (para aterrizar el helicoptero en edificios). */
+  techoEn(x, z) {
+    let maxT = -1e9;
+    const l = this.muros.get(clave(Math.floor(x / CELDA_M), Math.floor(z / CELDA_M)));
+    if (!l) return maxT;
+    for (const e of l) {
+      if (x < e.a || x > e.c || z < e.b || z > e.d || e.y1 <= maxT) continue;
+      const P = e.P, n = P.length; let dentro = false;
+      for (let k = 0, q = n - 2; k < n; q = k, k += 2) {
+        const ax = P[q], az = P[q + 1], bx = P[k], bz = P[k + 1];
+        if ((bz > z) !== (az > z) && x < (ax - bx) * (z - bz) / (az - bz) + bx) dentro = !dentro;
+      }
+      if (dentro) maxT = e.y1;
+    }
+    return maxT;
   }
   /** true si hay un edificio entre dos puntos (para la camara y la vista de la policia). Devuelve fraccion libre 0..1 */
   rayo(x0, z0, x1, z1, y) {

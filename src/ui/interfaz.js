@@ -40,7 +40,7 @@ const HTML_MENU = `<div class="iu-menu" role="dialog" aria-modal="true" hidden>
 
 export class Interfaz {
   constructor(contenedor, mapa, retornos = {}) {
-    const f = this.f = { alCambiarOpcion: nada, alEmpezar: nada, alReanudar: nada, alPonerDestino: nada, alReaparecer: nada, alBarrio: nada, alPanel: nada, alListar: () => null, ...retornos };
+    const f = this.f = { alCambiarOpcion: nada, alEmpezar: nada, alReanudar: nada, alPonerDestino: nada, alReaparecer: nada, alBarrio: nada, alPanel: nada, alCambiarClima: nada, alListar: () => null, ...retornos };
     this.opciones = leerOpciones();
     this.destino = null;
     this.trazo = null;
@@ -53,7 +53,7 @@ export class Interfaz {
     contenedor.append(this.raiz);
 
     this.teselas = new Teselas(mapa);
-    this.hud = new Hud(this.raiz.querySelector('.iu-hud'), this.teselas, mapa);
+    this.hud = new Hud(this.raiz.querySelector('.iu-hud'), this.teselas, mapa, (id) => f.alCambiarClima(id));
     const sonar = (tipo) => contenedor.dispatchEvent(new CustomEvent('interfaz:sonido', { detail: tipo }));
     this.menu = new Menu(this.raiz.querySelector('.iu-menu'), this.opciones, {
       alSonar: sonar,

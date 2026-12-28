@@ -4,8 +4,9 @@ export class Grafo {
     this.nom = j.nombres; const N = j.nodos.length / 2; this.nx = new Float32Array(N); this.nz = new Float32Array(N); for (let i = 0; i < N; i++) { this.nx[i] = j.nodos[i * 2]; this.nz[i] = j.nodos[i * 2 + 1]; }
     this.sal = Array.from({ length: N }, () => []); this.celdas = new Map();
     this.A = j.aristas.map((e, id) => {
-      const n = e.p.length / 3, L = new Float32Array(n); for (let i = 1; i < n; i++) L[i] = L[i - 1] + Math.hypot(e.p[i * 3] - e.p[i * 3 - 3], e.p[i * 3 + 2] - e.p[i * 3 - 1]);
-      const a = { id, a: e.a, b: e.b, nombre: this.nom[e.n], c: e.c.replace('_link', ''), enlace: e.c.endsWith('_link'), w: e.w, l: e.l, ow: e.ow, v: e.v / 3.6, p: e.p, L, len: L[n - 1], s: e.s || [], n, an: e.an || null }; a.car = a.ow ? Math.max(1, a.l) : Math.max(1, Math.floor(a.l / 2));
+      const n = e.p.length / 3, L = new Float32Array(n); let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+      for (let i = 0; i < n; i++) { const x = e.p[i * 3], z = e.p[i * 3 + 2]; if (x < minX) minX = x; if (x > maxX) maxX = x; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z; if (i) L[i] = L[i - 1] + Math.hypot(x - e.p[i * 3 - 3], z - e.p[i * 3 - 1]); }
+      const a = { id, a: e.a, b: e.b, nombre: this.nom[e.n], c: e.c.replace('_link', ''), enlace: e.c.endsWith('_link'), w: e.w, l: e.l, ow: e.ow, v: e.v / 3.6, p: e.p, L, len: L[n - 1], s: e.s || [], n, an: e.an || null, minX, maxX, minZ, maxZ }; a.car = a.ow ? Math.max(1, a.l) : Math.max(1, Math.floor(a.l / 2));
       this.sal[e.a].push([id, 1]); if (!a.ow) this.sal[e.b].push([id, -1]);
       for (let s = 0; s <= a.len + 60; s += 60) { const q = this.punto(a, Math.min(s, a.len), 1, 0, {}), k = Math.floor(q.x / 128) + ',' + Math.floor(q.z / 128); let l = this.celdas.get(k); if (!l) this.celdas.set(k, l = []); if (!l.includes(a)) l.push(a); } return a;
     });

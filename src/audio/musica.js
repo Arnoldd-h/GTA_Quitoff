@@ -1,6 +1,7 @@
 // Música generativa de la radio. Nada está transcrito: cada tema sale de una semilla al azar que elige
 // tono, progresión, motivos rítmicos y melodía dentro de las reglas de cada género.
 import { hz, ganancia, filtro, saturador, tono, chasquido, cuerda, azar } from './sintesis.js';
+import { EMISORAS } from './emisoras.js';
 
 const ADELANTO = 0.25;        // s que se programan por adelantado
 const MENOR = [0, 2, 3, 5, 7, 8, 10], ARMONICA = [0, 2, 3, 5, 7, 8, 11], PENTA = [0, 3, 5, 7, 10];
@@ -259,16 +260,17 @@ export class Musica {
     this.m = null;
     chasquido(this.ctx, this.blanco, this.salida, { t, dur: 0.32, g: 0.16, f: 900, hasta: 3800, q: 1.5, ataque: 0.03 });   // estática al girar el dial
     if (i < 0) return;
-    this.m = this._mesa(i);
+    const g = this.genero = EMISORAS[i]?.estilo ?? (i % GENEROS.length);
+    this.m = this._mesa(g);
     this.m.bus.gain.setValueAtTime(0, t);
-    this.m.bus.gain.linearRampToValueAtTime([0.95, 0.72, 0.62, 0.72][i], t + 0.5);
+    this.m.bus.gain.linearRampToValueAtTime([0.95, 0.72, 0.62, 0.72][g], t + 0.5);
     this._tema(t + 0.3);
     // La emisora ya estaba sonando: se entra a mitad del tema.
     this.compas = 4 * Math.floor(1 + Math.random() * 5);
   }
 
   _tema(t) {
-    this.tema = GENEROS[this.actual].preparar(this.m, azar(Math.random() * 2 ** 32));
+    this.tema = GENEROS[this.genero].preparar(this.m, azar(Math.random() * 2 ** 32));
     this.compas = this.paso = 0;
     this.proximo = t;
   }
@@ -280,7 +282,7 @@ export class Musica {
     if (this.proximo < ahora - 0.3) this.proximo = ahora + 0.05;       // pestaña dormida: no se amontona
     while (this.proximo < ahora + ADELANTO) {
       const seg = 60 / this.tema.bpm / 4;
-      GENEROS[this.actual].tocar(this.m, this.tema, this.compas, this.paso, this.proximo, seg);
+      GENEROS[this.genero].tocar(this.m, this.tema, this.compas, this.paso, this.proximo, seg);
       this.proximo += seg;
       if (++this.paso === this.tema.pasos) {
         this.paso = 0;

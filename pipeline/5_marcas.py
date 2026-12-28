@@ -162,9 +162,10 @@ for kv,w in enumerate(V):
                 for s in(-.5,.5):
                     c=[np.array([v.p[j,0]+v.n[j,0]*(h*s+o),v.y[j]+4.93,v.p[j,1]+v.n[j,1]*(h*s+o)]) for j,o in((i,-.2),(i,.2),(i+1,.2),(i+1,-.2))]; m=[c[0]*.7+c[3]*.3,c[1]*.7+c[2]*.3,c[1]*.3+c[2]*.7,c[0]*.3+c[3]*.7]; cara(*m[::-1],11)
             else: quit_.append([I[i],R[i],R[i+1],I[i+1]])
-            if ant is not None and (ant=="t")!=tech:   # boca del tunel
+            if ant is not None and (ant=="t")!=tech:   # boca del tunel (solo si el techo sobrepasa 4.6 m de galibo)
                 a_,b_=i3[0],r3[0]; dn=v.n[i]*1.5; a2,b2=a_-np.array([dn[0],0,dn[1]]),b_+np.array([dn[0],0,dn[1]]); top=max(ti[i],tr[i])+1.0; y0=v.y[i]+4.6
-                for f in((Y(a2,y0),Y(b2,y0),Y(b2,top),Y(a2,top)),): cara(*f,4); cara(*f[::-1],4)
+                if top > y0 + 0.25:
+                    for f in((Y(a2,y0),Y(b2,y0),Y(b2,top),Y(a2,top)),): cara(*f,4); cara(*f[::-1],4)
         ant=k
     fin()
 F=np.array(F); np.savez(D/"marcas.npz",q=Q.astype(np.float32),k=K,f=F.astype(np.float32),fc=np.array(CA,np.uint8),quita=np.array(quit_,np.float32))

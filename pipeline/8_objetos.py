@@ -218,5 +218,6 @@ for a in range(-13,12):
         guardar(OUT/f"o_{a}_{b}.bin",arr,dict(placas=k)); nt+=1
 json.dump(dict(nombres=nombres,nodos=[c for _,p in nodos.values() for c in(round(p[0],1),round(p[1],1))],aristas=aris,tipos=TIPOS),open(A/"ciudad"/"trafico.json","w",encoding="utf8"),ensure_ascii=False,separators=(",",":"))
 guardar(A/"ciudad"/"relieve.bin",dict(h=T.H.astype(np.float32)),dict(x0=T.x0,z0=T.z0,nx=T.H.shape[1],nz=T.H.shape[0],celda=CELDA))
-n=181; g=np.linspace(-21600,21600,n); X,Zz=np.meshgrid(g,g); H=muestrear(11,X,Zz,70); guardar(A/"ciudad"/"lejos.bin",dict(h=H.astype(np.float32)),dict(n=n,lado=43200)); print("entorno: altura",H.min().round(),H.max().round())
+if not (A/"ciudad"/"lejos.bin").exists():
+    n=181; g=np.linspace(-21600,21600,n); X,Zz=np.meshgrid(g,g); H=muestrear(11,X,Zz,70); guardar(A/"ciudad"/"lejos.bin",dict(h=H.astype(np.float32)),dict(n=n,lado=43200)); print("entorno: altura",H.min().round(),H.max().round())
 print("objetos",len(O),collections.Counter(TIPOS[int(i)] for i in O[:,0]).most_common(40),"placas",len(pl),"paradas",nb,"teselas",nt,round(time.time()-t0,1),"s")

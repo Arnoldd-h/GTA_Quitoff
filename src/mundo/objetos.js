@@ -24,7 +24,7 @@ const LUCES = { farola: [{ x: 2.1, y: 8.9, r: 17, i: 1 }], farol_colonial: [{ x:
 const TROLE = (k) => k.startsWith('parada_trole');   // dato extra de cada estacion: nombre (5 bits) y pendiente de la calle (11 bits, en 1/5000)
 
 export class Objetos {
-  constructor(escena, suelo) { Object.assign(this, { escena, suelo }); this.tes = new Map(); this.tipos = []; this.radioArbol = 520; this.px = 1e9; this.sucio = false; this.volando = []; this.G = new THREE.Group(); escena.add(this.G); }
+  constructor(escena, suelo) { Object.assign(this, { escena, suelo }); this.tes = new Map(); this.tipos = []; this.radioArbol = 850; this.px = 1e9; this.sucio = false; this.volando = []; this.G = new THREE.Group(); escena.add(this.G); }
   async cargar(nombres, avance) {
     this.vallas = await new THREE.TextureLoader().loadAsync(BASE + 'vallas/vallas.jpg').catch(() => null); this.rotulos = await new THREE.TextureLoader().loadAsync(BASE + 'vallas/paradas.png').catch(() => null); for (const t of [this.vallas, this.rotulos]) if (t) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
     this.info = await fetch(BASE + 'modelos/mobiliario/mobiliario.json').then((r) => r.json()).catch(() => ({})); let n = 0;
@@ -60,11 +60,11 @@ export class Objetos {
       if (foco) { m.emissive.set(0xffc583); this.foco = this.foco || []; this.foco.push(m); }
       if (v || sem) m.onBeforeCompile = (h) => {
         Object.assign(h.uniforms, { tiempo: U.tiempo, noche: U.noche });
-        h.vertexShader = h.vertexShader.replace('#include <common>', `#include <common>\nuniform float tiempo; ${ge.attributes.uv1 ? 'attribute vec2 uv1;' : ''} ${sem ? 'attribute float ext; varying float vLu; varying float vEst;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${sem ? `vLu=uv1.x; float gs=floor(ext/2.); float fa=ext-gs*2.; ${k === 'semaforo_poste' ? 'fa=1.-fa;' : ''} float cc=mod(tiempo+mod(gs,8000.)*7.31+fa*${CICLO / 2}.0,${CICLO}.0); vEst=cc<${CICLO / 2 - 5}.0?2.:cc<${CICLO / 2 - 2}.0?${k === 'semaforo_poste' ? '(fract(tiempo*1.6)<.5?2.:3.)' : '1.'}:0.;` : ge.attributes.uv1 || lejos ? `{ float w=${lejos ? 'uv.y' : 'uv1.x'}; vec3 o=instanceMatrix[3].xyz; float f=sin(tiempo*1.5+o.x*.3+o.z*.2)*.5+sin(tiempo*3.7+o.x+position.y*.8)*.2; transformed.x+=f*w*.13; transformed.z+=f*w*.09; }` : ''}`);
+        h.vertexShader = h.vertexShader.replace('#include <common>', `#include <common>\nuniform float tiempo; ${ge.attributes.uv1 ? 'attribute vec2 uv1;' : ''} ${sem ? 'attribute float ext; varying float vLu; varying float vEst;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${sem ? `vLu=uv1.x; float gs=floor(ext/2.); float fa=ext-gs*2.; ${k === 'semaforo_poste' ? 'fa=1.-fa;' : ''} float cc=mod(tiempo+mod(gs,8000.)*7.31+fa*${CICLO / 2}.0,${CICLO}.0); vEst=cc<${CICLO / 2 - 5}.0?2.:cc<${CICLO / 2 - 2}.0?${k === 'semaforo_poste' ? '(fract(tiempo*1.6)<.5?2.:3.)' : '1.'}:0.;` : ge.attributes.uv1 || lejos ? `{ float w=${lejos ? 'uv.y' : 'uv1.x'}; vec3 o=modelMatrix[3].xyz;\n#ifdef USE_INSTANCING\no=instanceMatrix[3].xyz;\n#endif\nfloat f=sin(tiempo*1.5+o.x*.3+o.z*.2)*.5+sin(tiempo*3.7+o.x+position.y*.8)*.2; transformed.x+=f*w*.13; transformed.z+=f*w*.09; }` : ''}`);
         if (v && !lejos) h.fragmentShader = h.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;');
-        if (sem) h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLu; varying float vEst; uniform float noche;').replace('#include <emissivemap_fragment>', `if(vLu<.75){ float q=floor(vLu*4.); vec3 c=q<.5?vec3(1.,.06,.03):q<1.5?vec3(1.,.55,.02):vec3(.05,1.,.42); float on=abs(q-vEst)<.5?1.:0.; diffuseColor.rgb=c*.09; totalEmissiveRadiance=c*on*2.4; }`);
+        if (sem) h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLu; varying float vEst; uniform float noche;').replace('#include <emissivemap_fragment>', `if(vLu<.75){ float q=floor(vLu*4.); vec3 c=q<.5?vec3(1.,.06,.03):q<1.5?vec3(1.,.55,.02):vec3(.05,1.,.42); float on=abs(q-vEst)<.5?1.:0.; diffuseColor.rgb=c*.09; totalEmissiveRadiance=c*on*3.8; }`);
       }; m.customProgramCacheKey = () => `obj${v ? 1 : 0}${sem ? k : 0}${lejos}${ge.attributes.uv1 ? 1 : 0}`; if (s.name === 'agua') aguaPileta(m); else if (!v && !lejos && !foco) desgaste(m, s.name);
-      const cap = lejos ? 5000 : v ? 700 : k === 'poste_electrico' || k === 'farola' ? 500 : 160, im = new THREE.InstancedMesh(ge, m, cap); im.count = 0; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = !lejos && !/senal|placa/.test(k); im.receiveShadow = !lejos && !v;
+      const cap = lejos ? 9000 : v ? 900 : k === 'poste_electrico' || k === 'farola' ? 500 : 180, im = new THREE.InstancedMesh(ge, m, cap); im.count = 0; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = !lejos && !/senal|placa/.test(k); im.receiveShadow = !lejos && !v;
       if (sem || rot) { im.ext = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); ge.setAttribute('ext', im.ext); } im.renderOrder = -1; this.G.add(im); L.push(im);
     }); return L;
   }
@@ -94,10 +94,17 @@ export class Objetos {
   _movio(C) { const p = C.position, e = C.projectionMatrix.elements; return !this._cq || Math.abs(p.x - this._cx) + Math.abs(p.y - this._cy) + Math.abs(p.z - this._cz) > .7 || Math.abs(this._cq.dot(C.quaternion)) < .99997 || Math.abs(e[5] - this._cf) > .02 || Math.abs(e[0] - this._ca) > .02; }
   pon(ix, iz, o) { this.tes.set(ix + ',' + iz, { ix, iz, p: o.op, t: o.ot, x: o.ox, n: o.ot.length, roto: new Uint8Array(o.ot.length), placas: o.extra.placas || [] }); this.sucio = true; }
   quita(ix, iz) { this.tes.delete(ix + ',' + iz); this.sucio = true; }
+  /** Apoya cada cosa en el suelo real y, en ladera, hunde un poco la base para que ningun borde quede al aire. Lo que esta sobre un puente o en un desnivel se deja donde esta. */
+  _asienta(T) {
+    const S = this.suelo; for (let i = 0; i < T.n; i++) {
+      const k = this.tipos[T.t[i]]; if (k.trole) continue; const o = i * 5, x = T.p[o], z = T.p[o + 2], r = S.relieve(x, z), c = S.clase(x, z), y = r + (c < 3 && c >= 0 || c === 12 ? 0 : .15); if (Math.abs(T.p[o + 1] - y) > 1.2) continue;
+      const pend = Math.hypot(S.relieve(x + 1.2, z) - r, S.relieve(x, z + 1.2) - r) / 1.2, ancho = /arbusto|agave|seto/.test(k.k) ? .65 : /kiosco|puesto|parada|contenedor|pileta|banca/.test(k.k) ? .75 : k.k in LEJOS ? .36 : .14; T.p[o + 1] = y - Math.min(.48, pend * ancho * T.p[o + 4] + .015);
+    }
+  }
   _rellena(x, z) {
     const N = this.tipos.map(() => [0, 0]), M = this._m || (this._m = new Float32Array(16)); let nh = 0; const H = this.halo.geometry, HP = H.attributes.position.array, fr = this.radioArbol, lf = this.lf, ox = Math.round(x / 1.5) * 1.5, oz = Math.round(z / 1.5) * 1.5; lf.fill(0); this.y0 = this.suelo.relieve(x, z);
     for (const T of this.tes.values()) {
-      if (!T.limpio) { T.limpio = true; for (let i = 0; i < T.n; i++) if (VIENTO.includes(this.tipos[T.t[i]].k)) { const c = this.suelo.clase(T.p[i * 5], T.p[i * 5 + 2]); if (c === 9 || c === 10) T.roto[i] = 1; } }   // ni arboles en el agua ni en las canchas
+      if (!T.limpio) { T.limpio = true; for (let i = 0; i < T.n; i++) if (VIENTO.includes(this.tipos[T.t[i]].k)) { const c = this.suelo.clase(T.p[i * 5], T.p[i * 5 + 2]); if (c === 9 || c === 10 || this.suelo.ocupa(T.p[i * 5], T.p[i * 5 + 2])) T.roto[i] = 1; } this._asienta(T); }   // ni arboles en el agua, ni en las canchas, ni sobre una calle hundida
       const cx = Math.max(T.ix * TAM - x, 0, x - (T.ix + 1) * TAM), cz = Math.max(T.iz * TAM - z, 0, z - (T.iz + 1) * TAM); if (cx * cx + cz * cz > fr * fr) continue;
       for (let i = 0; i < T.n; i++) {
         if (T.roto[i]) continue; const o = i * 5, px = T.p[o], pz = T.p[o + 2], d = Math.hypot(px - x, pz - z), k = this.tipos[T.t[i]], lim = LEJOS[k.k]; if (d > (lim ? fr : k.d)) continue;
@@ -116,7 +123,47 @@ export class Objetos {
     if ((this.sucio && (this._e = (this._e || 0) + 1) % 8 === 0) || Math.hypot(x - this.px, z - this.pz) > 16) { this.px = x; this.pz = z; this.sucio = false; this._rellena(x, z); }
     if (C && this._movio(C)) this.recorta(C);
     const n = U.noche.value; this.halo.material.opacity = n * .8; this.halo.visible = n > .02; if (this.foco) for (const f of this.foco) f.emissiveIntensity = n * 3.2;
-    for (let i = this.volando.length; i--;) { const v = this.volando[i]; v.t += dt; v.v.y -= 9.8 * dt; v.g.position.addScaledVector(v.v, dt); v.g.rotation.x += v.w.x * dt; v.g.rotation.z += v.w.z * dt; const y = this.suelo.relieve(v.g.position.x, v.g.position.z) + .1; if (v.g.position.y < y) { v.g.position.y = y; v.v.multiplyScalar(.35); v.v.y = Math.abs(v.v.y) * .3; v.w.multiplyScalar(.5); } if (v.t > 6) { this.escena.remove(v.g); this.volando.splice(i, 1); } }
+    for (let i = this.volando.length; i--;) {
+      const v = this.volando[i]; v.t += dt;
+      if (v.arbol) {
+        // Caída física articulada desde la base del tronco en dirección del impacto + rebote al tocar el suelo
+        if (v.ang < 1.48 || v.vang !== 0) {
+          v.vang += (1.15 + Math.sin(Math.max(0.08, v.ang)) * 5.2) * dt;
+          v.ang += v.vang * dt;
+          if (v.ang >= 1.48) {
+            v.ang = 1.48;
+            v.vang = Math.abs(v.vang) > 0.45 ? -v.vang * 0.24 : 0;
+          }
+          v.g.setRotationFromAxisAngle(v.eje, v.ang);
+          v.g.rotateY(v.ry);
+        }
+        // Desplazamiento leve del tocón arrancado en los primeros instantes
+        if (v.t < 0.45) {
+          v.g.position.x += v.v.x * dt * (1 - v.t / 0.45);
+          v.g.position.z += v.v.z * dt * (1 - v.t / 0.45);
+          v.g.position.y = this.suelo.relieve(v.g.position.x, v.g.position.z);
+        }
+        if (v.hojas) {
+          const ph = v.hojas.geometry.attributes.position.array, vh = v.velH;
+          for (let j = 0; j < vh.length; j += 3) {
+            vh[j + 1] -= 5.4 * dt;
+            ph[j] += vh[j] * dt; ph[j + 1] = Math.max(v.g.position.y + 0.05, ph[j + 1] + vh[j + 1] * dt); ph[j + 2] += vh[j + 2] * dt;
+            if (ph[j + 1] <= v.g.position.y + 0.06) { vh[j] *= 0.85; vh[j + 2] *= 0.85; vh[j + 1] = 0; }
+          }
+          v.hojas.geometry.attributes.position.needsUpdate = true;
+        }
+        if (v.t > 14) {
+          this.escena.remove(v.g);
+          if (v.hojas) { this.escena.remove(v.hojas); v.hojas.geometry.dispose(); v.hojas.material.dispose(); }
+          this.volando.splice(i, 1);
+        }
+        continue;
+      }
+      v.v.y -= 9.8 * dt; v.g.position.addScaledVector(v.v, dt); v.g.rotation.x += v.w.x * dt; v.g.rotation.z += v.w.z * dt;
+      const y = this.suelo.relieve(v.g.position.x, v.g.position.z) + .1;
+      if (v.g.position.y < y) { v.g.position.y = y; v.v.multiplyScalar(.35); v.v.y = Math.abs(v.v.y) * .3; v.w.multiplyScalar(.5); }
+      if (v.t > 6) { this.escena.remove(v.g); this.volando.splice(i, 1); }
+    }
   }
   /** Objetos solidos cerca de un punto. cb(tesela, indice, tipo, x, y, z, radio) ; si devuelve true se rompe y sale volando con v */
   cerca(x, z, r, cb) {
@@ -126,7 +173,42 @@ export class Objetos {
     }
   }
   romper(T, i, k, vx, vy, vz) {
-    T.roto[i] = 1; const g = new THREE.Group(); if (k.cerca) for (const im of k.cerca) g.add(new THREE.Mesh(im.geometry, im.ext ? new THREE.MeshLambertMaterial({ color: 0x444444 }) : im.material)); const o = i * 5; g.position.set(T.p[o], T.p[o + 1], T.p[o + 2]); g.rotation.y = T.p[o + 3]; this.escena.add(g); this.volando.push({ g, t: 0, v: new THREE.Vector3(vx, vy, vz), w: new THREE.Vector3((Math.random() - .5) * 8, 0, (Math.random() - .5) * 8) }); this.sucio = true; this._e = 7;
+    T.roto[i] = 1;
+    const g = new THREE.Group();
+    if (k.cerca) for (const im of k.cerca) {
+      const mesh = new THREE.Mesh(im.geometry, im.ext ? new THREE.MeshLambertMaterial({ color: 0x444444 }) : im.material);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      g.add(mesh);
+    }
+    const o = i * 5, px = T.p[o], py = T.p[o + 1], pz = T.p[o + 2], ry = T.p[o + 3], esc = T.p[o + 4] || 1;
+    g.position.set(px, py, pz); g.rotation.y = ry; g.scale.setScalar(esc);
+    this.escena.add(g);
+    const esArbol = k.k in LEJOS;
+    if (esArbol) {
+      const vl = Math.hypot(vx, vz) || 1;
+      // Eje horizontal perpendicular a la dirección del golpe para que el árbol caiga hacia adelante
+      const eje = new THREE.Vector3(vz / vl, 0, -vx / vl).normalize();
+      // Ráfaga de hojas y astillas desprendidas al impacto
+      const nh = 36, ph = new Float32Array(nh * 3), vh = new Float32Array(nh * 3);
+      for (let j = 0; j < nh; j++) {
+        const h0 = 1.2 + Math.random() * ((k.inf.alto || 6) * 0.65) * esc;
+        ph[j * 3] = px + (Math.random() - 0.5) * 1.6;
+        ph[j * 3 + 1] = py + h0;
+        ph[j * 3 + 2] = pz + (Math.random() - 0.5) * 1.6;
+        vh[j * 3] = vx * 0.32 + (Math.random() - 0.5) * 4.5;
+        vh[j * 3 + 1] = 1.0 + Math.random() * 2.8;
+        vh[j * 3 + 2] = vz * 0.32 + (Math.random() - 0.5) * 4.5;
+      }
+      const gh = new THREE.BufferGeometry();
+      gh.setAttribute('position', new THREE.BufferAttribute(ph, 3).setUsage(THREE.DynamicDrawUsage));
+      const hojas = new THREE.Points(gh, new THREE.PointsMaterial({ color: 0x3f6e2c, size: 0.34, transparent: true, opacity: 0.9 }));
+      hojas.frustumCulled = false;
+      this.escena.add(hojas);
+      this.volando.push({ g, t: 0, arbol: true, eje, ry, ang: 0.06, vang: Math.min(2.6, 0.75 + vl * 0.08), v: new THREE.Vector3(vx * 0.14, 0, vz * 0.14), hojas, velH: vh });
+    } else {
+      this.volando.push({ g, t: 0, v: new THREE.Vector3(vx, vy, vz), w: new THREE.Vector3((Math.random() - .5) * 8, 0, (Math.random() - .5) * 8) });
+    }
+    this.sucio = true; this._e = 7;
   }
 }
 // Placas con el nombre real de cada calle: las 24 mas cercanas, con lienzo propio reutilizado.
@@ -140,6 +222,6 @@ export class Placas {
   }
   actualizar(x, z) {
     if (!this.m || Math.hypot(x - this.px, z - this.pz) < 14) return; this.px = x; this.pz = z; const c = []; for (const T of this.objetos.tes.values()) for (const p of T.placas) { const d = Math.hypot(p[0] - x, p[2] - z); if (d < 130) c.push([d, p]); } c.sort((a, b) => a[0] - b[0]);
-    for (let i = 0; i < 24; i++) { let g = this.l[i]; if (i >= c.length) { if (g) g.visible = false; continue; } if (!g) { g = this.m.scene.clone(true); g.traverse((o) => { if (o.isMesh) { const s = o.material; o.material = new THREE.MeshLambertMaterial({ color: s.color, map: s.map, vertexColors: !!o.geometry.attributes.color, side: s.side }); if (/placa_texto/.test(s.name)) { g.userData.cara = o.material; o.material.color.set(0xffffff); } } }); this.l[i] = g; this.escena.add(g); } const p = c[i][1]; g.visible = true; g.position.set(p[0], p[1], p[2]); g.rotation.y = p[3]; if (g.userData.cara) { const t = this._textura(p[4], p[5]); if (g.userData.cara.map !== t) { const n = !g.userData.cara.map; g.userData.cara.map = t; if (n) g.userData.cara.needsUpdate = true; } } }
+    for (let i = 0; i < 24; i++) { let g = this.l[i]; if (i >= c.length) { if (g) g.visible = false; continue; } if (!g) { g = this.m.scene.clone(true); g.traverse((o) => { if (o.isMesh) { const s = o.material; o.material = new THREE.MeshLambertMaterial({ color: s.color, map: s.map, vertexColors: !!o.geometry.attributes.color, side: s.side }); if (/placa_texto/.test(s.name)) { g.userData.cara = o.material; o.material.color.set(0xffffff); } } }); this.l[i] = g; this.escena.add(g); } const p = c[i][1]; const clP = this.objetos.suelo.clase(p[0], p[2]); const pyP = this.objetos.suelo.relieve(p[0], p[2]) + ((clP >= 0 && clP < 3) || clP === 12 ? 0 : 0.14); g.visible = true; g.position.set(p[0], pyP, p[2]); g.rotation.y = p[3]; if (g.userData.cara) { const t = this._textura(p[4], p[5]); if (g.userData.cara.map !== t) { const n = !g.userData.cara.map; g.userData.cara.map = t; if (n) g.userData.cara.needsUpdate = true; } } }
   }
 }

@@ -25,6 +25,16 @@ export const HTML_HUD = `
   </section>
   <div class="iu-derecha">
     <div class="iu-hora-dinero"><span class="iu-tiempo" data-r="fps"></span><span class="iu-tiempo" data-r="tiempo"></span><span class="iu-hora" data-r="hora"></span><span class="iu-dinero" data-r="dinero"></span></div>
+    <div class="iu-clima" data-r="climaPanel" role="group" aria-label="Clima">
+      <button type="button" data-clima="soleado" title="Soleado" aria-label="Soleado">☀</button>
+      <button type="button" data-clima="atardecer" title="Atardecer" aria-label="Atardecer">🌇</button>
+      <button type="button" data-clima="niebla" title="Niebla" aria-label="Niebla">🌫</button>
+      <button type="button" data-clima="tormenta" title="Tormenta" aria-label="Tormenta">⛈</button>
+      <button type="button" data-clima="noche" title="Noche" aria-label="Noche">🌙</button>
+      <span class="iu-clima-nombre" data-r="climaNombre"></span><kbd>C</kbd>
+      <button type="button" data-heli="1" title="Pedir helicóptero (G)" aria-label="Pedir helicóptero">🚁</button><kbd>G</kbd>
+    </div>
+    <div class="iu-atm" data-r="atmDatos"></div>
     <div class="iu-busqueda" data-r="busqueda" role="img" hidden>${`<svg viewBox="0 0 24 24"><polygon points="${puntas}"/></svg>`.repeat(5)}</div>
     <div class="iu-mensajes" data-r="mensajes" role="status"></div>
   </div>
@@ -63,11 +73,21 @@ export const distancia = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${
 const dos = (n) => (n < 10 ? '0' : '') + n;
 
 export class Hud {
-  constructor(raiz, teselas, mapa) {
+  constructor(raiz, teselas, mapa, onClima) {
     this.raiz = raiz;
     const r = this.r = {};
     raiz.querySelectorAll('[data-r]').forEach((n) => { r[n.dataset.r] = n; });
     this.panelMision = raiz.querySelector('.iu-mision');
+    this.climaBotones = [...r.climaPanel.querySelectorAll('button[data-clima]')];
+    r.climaPanel.addEventListener('click', (ev) => {
+      const btnH = ev.target.closest('button[data-heli]');
+      if (btnH) { btnH.blur(); window.J?.invocarHelicoptero?.(); return; }
+      const btn = ev.target.closest('button[data-clima]');
+      if (!btn) return;
+      const id = btn.dataset.clima;
+      btn.blur();
+      onClima?.(id);
+    });
     this.mini = new Minimapa(r, teselas, mapa.hitos || []);
     this.v = {};                 // últimos valores escritos
     this.t = 0;
@@ -113,6 +133,8 @@ export class Hud {
     }
 
     if (this._cambia('mira', !!e.apunta)) r.mira.classList.toggle('iu-visible', !!e.apunta);
+    if (this._cambia('climaId', e.climaId ?? null)) { this.climaBotones.forEach((b) => { b.classList.toggle('iu-activo', b.dataset.clima === e.climaId); b.setAttribute('aria-pressed', String(b.dataset.clima === e.climaId)); }); }
+    if (e.climaNombre != null) this._texto('climaNombre', e.climaNombre);
 
     this.lento -= dt;
     if (this.lento > 0) return;
@@ -122,6 +144,10 @@ export class Hud {
     if (this._cambia('vidaBaja', e.vida < 30)) r.vida.classList.toggle('iu-bajo', e.vida < 30);
     if (this._cambia('danioAlto', e.danio > 70)) r.danio.classList.toggle('iu-bajo', e.danio > 70);
     this._texto('vehiculo', e.vehiculo || 'Auto');
+    if (e.atm) {
+      const a = e.atm;
+      this._texto('atmDatos', `${a.tempC.toFixed(1)} °C · ρ ${a.densidadAire.toFixed(2)} kg/m³ · ${Math.round(a.presionHPa)} hPa · ${Math.round(a.altitud)} m`);
+    }
     const minutos = Math.floor((((e.hora % 24) + 24) % 24) * 60);
     if (this._cambia('minutos', minutos)) this._texto('hora', `${dos(Math.floor(minutos / 60))}:${dos(minutos % 60)}`);
     this._texto('fps', this.cuadros && e.fps ? `${Math.round(e.fps)} c/s` : '');

@@ -114,13 +114,31 @@ def cubierta_teja(M,g,y,c,sem,o):
         if L>.3: n=((b[1]-a[1])/L,0,-(b[0]-a[0])/L); s=1 if al.exterior.is_ccw else -1; n=tuple(s*k for k in n); aa,bb=(a,b) if s<0 else (b,a); M.muro(aa,bb,y-.42,y-.25,0,L/14,.1,.11,n,(120,92,70,255),16,sem); M.pon(np.array([[aa[0],y-.42,aa[1]],[bb[0],y-.42,bb[1]],[bb[0]-n[0]*.62,y-.42,bb[1]-n[2]*.62],[aa[0]-n[0]*.62,y-.42,aa[1]-n[2]*.62]]),(0,-1,0),np.array([[0,.1],[L/14,.1],[L/14,.15],[0,.15]]),(120,92,70,255),16,[0,2,1,0,3,2],sem)   # canto y cara inferior
     return True
 _AL={}
+def cotas_edificio(g):
+    """Muestrea el terreno densamente por todo el perimetro y su entorno de 2.5 m para que ningun edificio quede flotando en laderas o penas."""
+    l = g.exterior
+    s = np.arange(0.0, max(0.5, l.length), 2.5)
+    pts = np.array([l.interpolate(float(d)).coords[0] for d in s] + list(l.coords))
+    hs = T.h(pts[:, 0], pts[:, 1])
+    gb = g.buffer(2.5, quad_segs=2)
+    lb = gb.exterior if gb.geom_type == "Polygon" else l
+    sb = np.arange(0.0, max(0.5, lb.length), 4.0)
+    ptsb = np.array([lb.interpolate(float(d)).coords[0] for d in sb])
+    hsb = T.h(ptsb[:, 0], ptsb[:, 1])
+    span = float(hs.max() - hs.min())
+    # En laderas muy empinadas (>12 m de desnivel bajo la huella), anclar planta baja a la cota baja-media para no sobresalir al aire
+    pct = 18 if span > 12.0 else (28 if span > 6.0 else 40)
+    base = float(np.percentile(hs, pct)) + 0.15
+    ymin = float(min(hs.min(), hsb.min())) - 0.6   # sin mas margen: las fachadas se pintan antes que el suelo y cada metro enterrado se paga en la grafica
+    return base, ymin, hs
+
 def altura(i):
     """Cota de suelo y de coronacion del edificio i (la misma cuenta que hace edificio)."""
     if i not in _AL:
         oid,g,t=B[i]
         if g.is_empty: _AL[i]=(0,-99); return _AL[i]
         r=np.random.default_rng(oid%(2**32)); x,z=CEN[i]; ar=t.get("_ar",g.area); n=pisos(t,ar,x,z,r,any(VL[k][2] in JER for k in VT.query(g.buffer(22),"intersects"))); est,pb,pal=estilo(t,n,x,z,r,ar)
-        ba=float(np.percentile(T.h(*np.array(g.exterior.coords).T),40))+.15; _AL[i]=(ba,-99 if "_arco" in t else ba+n*PISO*(1.22 if pal=="centro" and est!=3 else 1.))
+        ba,_,_=cotas_edificio(g); _AL[i]=(ba,-99 if "_arco" in t else ba+n*PISO*(1.22 if pal=="centro" and est!=3 else 1.))
     return _AL[i]
 def edificio(M,i,col):
     oid,g,t=B[i]; r=np.random.default_rng(oid%(2**32)); x,z=CEN[i]; ar=t.get("_ar",g.area); o=np.array([x,z])
@@ -129,7 +147,7 @@ def edificio(M,i,col):
     cerca=VT.query(g.buffer(22),"intersects"); avda=any(VL[k][2] in JER for k in cerca); n=pisos(t,ar,x,z,r,avda); est,pb,pal=estilo(t,n,x,z,r,ar)
     tn=rgb(r.choice(COL[pal])); tn=np.clip(tn+r.normal(0,5),0,255);
     if est in(4,7,9): tn=np.clip(np.array([235,230,225])+r.normal(0,8),0,255)
-    c=(*tn,255); sem=int(r.integers(0,127)); pc=np.array(g.exterior.coords); hs=T.h(*pc.T); base=float(np.percentile(hs,40))+.15; ymin=float(hs.min())-.6
+    c=(*tn,255); sem=int(r.integers(0,127)); base,ymin,hs=cotas_edificio(g)
     pis=PISO*(1.22 if pal=="centro" and est!=3 else 1.); alto=base+n*pis; teja=(pal=="centro" and n<=5 and r.random()<.93) or (pal=="casa" and n<=2 and est in(1,5,6) and r.random()<.3 and ar<420); pret=0 if teja else .35 if n<3 else .95
     var=int(r.integers(0,4)); arco="_arco" in t
     if arco: base=float(hs.max())+4.7; ymin=base; alto=max(alto,base+3.4); n=max(1,round((alto-base)/pis)); pb=16; teja=False; pret=.35; qa=triangular([g]); qa=orienta(qa)[:,::-1].reshape(-1,2); M.pon(np.c_[qa[:,0],np.full(len(qa),base),qa[:,1]],(0,-1,0),(qa-o)/6,(150,140,126,255),16,np.arange(len(qa)),sem)
@@ -154,8 +172,9 @@ def edificio(M,i,col):
             else: capa,pbk=(est if r.random()<.6 or tapado==0 and n>2 else 16),16 if pb in(18,19,17,21) else pb if r.random()<.4 else 16
             nv=max(1,round(L/VANO));
             if L<1.6: capa=pbk=16
-            if ve and not arco:      # pared compartida: solo se dibuja lo que asoma por encima del vecino
+            if ve and not arco:      # pared compartida: solo se dibuja lo que asoma por encima del vecino, pero SIEMPRE asentando el zocalo al suelo
                 cb_=min(max((altura(k)[1] for k in ve if G[k].distance(q_)<.03),default=-99) for q_ in(Point(a[0]+(b[0]-a[0])*f_+nx*.12,a[1]+(b[1]-a[1])*f_+nz*.12) for f_ in(.05,.5,.95)))
+                if base-ymin>1.6: M.muro(A_,B_,ymin,base,0,L/14,.02,.02+(base-ymin)/12.8,nn,(*(tn*.62),255),16,sem)
                 if cb_>=alto+pret: continue
                 if cb_>base+.4:
                     y0=min(cb_-.08,alto)
@@ -193,7 +212,7 @@ def tesela(ix,iz):
     for i in s: edificio(M,i,col)
     p=np.concatenate(M.p); n=np.concatenate(M.n); u=np.concatenate(M.u); c=np.concatenate(M.c); k=np.concatenate(M.k); ii=np.concatenate(M.i); yb=math.floor(p[:,1].min())
     t=ii.reshape(-1,3); g=np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]]); mal=(g*n[t[:,0],:3]).sum(1)<0; t[mal]=t[mal][:,::-1]
-    es=100 if np.abs(p-[x0,yb,z0]).max()<325 else 50; pos=np.c_[(p[:,0]-x0)*es,(p[:,1]-yb)*es,(p[:,2]-z0)*es,k].round(); u=u-0; m=np.abs(u*512).max(); assert np.abs(pos).max()<32767 and m<32767,(ix,iz,np.abs(pos).max(0),m)
+    es=100 if np.abs(p-[x0,yb,z0]).max()<325 else (50 if np.abs(p-[x0,yb,z0]).max()<650 else 25); pos=np.c_[(p[:,0]-x0)*es,(p[:,1]-yb)*es,(p[:,2]-z0)*es,k].round(); u=u-0; m=np.abs(u*512).max(); assert np.abs(pos).max()<32767 and m<32767,(ix,iz,np.abs(pos).max(0),m)
     ce=np.concatenate([np.round((e-[x0,z0])*10).astype(np.int16) for e,_,_ in col]); cn=np.array([len(e) for e,_,_ in col],np.uint16); cy=np.array([[a,b] for _,a,b in col],np.float32)
     guardar(OUT/f"e_{ix}_{iz}.bin",dict(ep=pos.astype(np.int16),en=np.c_[n[:,:3]*127,n[:,3]].round().astype(np.int8),eu=(u*512).round().astype(np.int16),ec=c.round().astype(np.uint8),ei=t.ravel().astype(np.uint16 if len(p)<65536 else np.uint32),cp=ce,cn=cn,cy=cy),dict(y=yb,esc=es))
     return len(p),len(t)

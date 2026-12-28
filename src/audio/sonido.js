@@ -15,6 +15,21 @@ export class Sonido {
     this.ultimoGolpe = 0;
     this.pie = 0;
     this.azarCiudad = 3;
+    this.vivo = typeof Audio !== 'undefined' ? new Audio() : null;
+    this.vivoOk = false;
+    if (this.vivo) {
+      this.vivo.preload = 'none';
+      this.vivo.addEventListener('playing', () => {
+        this.vivoOk = true;
+        if (this.busRadio && this.ctx) this._suave(this.busRadio.gain, 0, 0.25);
+      });
+      const respaldo = () => {
+        this.vivoOk = false;
+        if (this.busRadio && this.ctx) this._suave(this.busRadio.gain, this.vol.radio ** 2 * 1.4, 0.35);
+      };
+      this.vivo.addEventListener('error', respaldo);
+      this.vivo.addEventListener('stalled', respaldo);
+    }
   }
 
   // Tras el primer gesto del usuario. Llamarlo otra vez no hace daño.
@@ -116,9 +131,20 @@ export class Sonido {
     if (e.vehiculo !== p.vehiculo) {
       p.vehiculo = e.vehiculo;
       const n = e.vehiculo || '';
-      this.tamano = /bus|cami|trole|volquet/i.test(n) ? 0.58 : /moto/i.test(n) ? 1.45 : /deport/i.test(n) ? 1.12 : 1;
+      this.esHeli = /helic/i.test(n);
+      this.tamano = this.esHeli ? 0.36 : /bus|cami|trole|volquet/i.test(n) ? 0.58 : /moto/i.test(n) ? 1.45 : /deport/i.test(n) ? 1.12 : 1;
     }
-    if (auto) {
+    if (auto && this.esHeli) {
+      // Pulso rítmico de palas de rotor (12..23 Hz) + silbido de turbina
+      const f = 11 + rpm * 12.5;
+      for (const o of this.mOsc) this._suave(o.frequency, f, 0.04);
+      this._suave(this.mFiltro.frequency, 190 + rpm * 520 + gas * 240, 0.06);
+      this._suave(this.mGan.gain, 0.14 + rpm * 0.22 + gas * 0.08, 0.05);
+      this._suave(this.admision.f, 1150 + rpm * 1650, 0.08);
+      this._suave(this.admision.g, 0.02 + rpm * 0.065, 0.08);
+      this._suave(this.chirrido.g, 0, 0.05);
+      this._suave(this.chirrido2.g, 0, 0.05);
+    } else if (auto) {
       // 850 a 6.500 rpm. La onda lleva 4 periodos de explosión por ciclo: f = rpm / 60 / 2.
       const f = ((850 + rpm * 5650) / 120) * this.tamano;
       for (const o of this.mOsc) this._suave(o.frequency, f, 0.03);
@@ -322,12 +348,34 @@ export class Sonido {
   }
 
   _sintonizar() {
-    if (this.musica) this.musica.sintonizar(this.emisora < EMISORAS.length ? this.emisora : -1);
+    const idx = this.emisora < EMISORAS.length ? this.emisora : -1;
+    const em = idx >= 0 ? EMISORAS[idx] : null;
+    this.vivoOk = false;
+    if (this.vivo) {
+      this.vivo.pause();
+      if (em?.url && this.ctx) {   // antes de pulsar Jugar no se conecta a nada
+        this.vivo.src = em.url;
+        this._volVivo();
+        this.vivo.play().catch(() => {});
+      } else {
+        this.vivo.removeAttribute('src');
+        this.vivo.load();
+      }
+    }
+    if (this.musica) this.musica.sintonizar(idx);
+    this._volumen();
+  }
+
+  _volVivo() {
+    if (!this.vivo) return;
+    const v = Math.max(0, Math.min(1, (this.vol.general ** 2) * (this.vol.radio ** 2) * 1.15));
+    this.vivo.volume = v;
   }
 
   volumen(v = {}) {
     for (const k in this.vol) if (Number.isFinite(v[k])) this.vol[k] = lim(v[k]);
     this._volumen();
+    this._volVivo();
   }
 
   _volumen() {
@@ -335,6 +383,6 @@ export class Sonido {
     const { general, efectos, radio } = this.vol;               // curva cuadrática: más natural al oído
     this._suave(this.maestro.gain, general ** 2 * 1.3, 0.04);
     this._suave(this.busEfectos.gain, efectos ** 2, 0.04);
-    this._suave(this.busRadio.gain, radio ** 2 * 1.4, 0.04);
+    this._suave(this.busRadio.gain, this.vivoOk ? 0 : radio ** 2 * 1.4, 0.08);
   }
 }
