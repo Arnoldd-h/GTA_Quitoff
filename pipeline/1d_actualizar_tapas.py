@@ -1,5 +1,5 @@
 """Asienta de forma absoluta e idempotente las tapas de alcantarilla y sumideros (q) en m_*.bin sobre el terreno actual."""
-import time
+import sys, time
 import numpy as np
 from geo import A, Terreno
 from binario import leer, guardar, TAM
@@ -9,6 +9,8 @@ def main():
     T = Terreno()
     carp = A / "ciudad" / "t"
     files = sorted(carp.glob("m_*.bin"))
+    if sys.argv[1:2] == ["t"]:
+        files = [carp / ("m_%d_%d.bin" % tuple(map(int, k.split(",")))) for k in sys.argv[2:]]
     n_mod = 0
     for f in files:
         arr, extra = leer(f)

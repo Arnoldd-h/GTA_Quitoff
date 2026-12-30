@@ -1,0 +1,30 @@
+# Portadas de piedra y repisas
+_n = 12 if LOD==0 else 5
+# --- portada de arco rebajado (casa crema): hueco de 1,62 x 2,45 + 0,27 de flecha, sobre un umbral de 0,22
+_R = 1.35
+_zc = 2.45+0.27-_R
+def _za(k) = _zc + sqrt((_R+k)*(_R+k)-(0.81+k)*(0.81+k))
+def _arr(k,s) = [(s*(0.81+k)*(1-2*i/_n), _zc+sqrt((_R+k)*(_R+k)-(0.81+k)*(0.81+k)*(1-2*i/_n)*(1-2*i/_n))) for i in range(_n+1)]
+def _ban(k0,k1,y,zb) = extrude2d([(0.81+k0,zb),(0.81+k1,zb)] + _arr(k1,1) + [(-0.81-k1,zb),(-0.81-k0,zb)] + _arr(k0,-1), -y, 0.05, plane="xz")
+_bandas = [(0,0.06,0.03),(0.058,0.12,0.075),(0.118,0.155,0.05),(0.153,0.23,0.10),(0.228,0.27,0.07),(0.268,0.36,0.125)] if LOD==0 else [(0,0.12,0.05),(0.118,0.36,0.10)]
+_fil = [_c(s*0.99-0.19,s*0.99+0.19,-0.14,0.04,z,z+0.03) for s in [-1,1] for z in [0.98,2.30]] + [_c(s*1.27-0.11,s*1.27+0.11,-0.10,0.04,z,z+0.03) for s in [-1,1] for z in [0.98,2.30]]
+_zoc = [_b(s*1.085-0.305,s*1.085+0.305,-0.17,0.04,-0.55,0.16,0.02) for s in [-1,1]] + [_b(s*1.085-0.285,s*1.085+0.285,-0.15,0.04,0.15,0.24,0.03) for s in [-1,1]]
+portada_arco__piedra = _pie(union([_ban(b[0],b[1],b[2],0) for b in _bandas] + [_c(s*1.265-0.105,s*1.265+0.105,-0.085,0.05,0,2.78) for s in [-1,1]] + _fil + _zoc + [_b(-0.95,0.95,-0.10,0.40,-0.55,0.0,0.015), sphere(0.15,segs=10 if LOD==0 else 6,rings=8 if LOD==0 else 5) | scale(0.85,0.42,1.25) | move(0,-0.115,_zc+_R+0.20)]))
+# --- portada de sillares con dintel de tres dovelas (hueco 1,72 x 2,35)
+def _sil(s,z0,z1,d) = _b(s*1.09-0.225,s*1.09+0.225,-d,0.05,z0,z1,0.022)
+_hil = [(-0.55,0.30,0.075),(0.325,0.70,0.09),(0.725,1.20,0.07),(1.225,1.55,0.088),(1.575,2.06,0.072),(2.085,2.34,0.09)]
+portada_dintel__piedra_t = _pie_t(union([_sil(s,h[0],h[1],h[2]) for h in _hil for s in [-1,1]] + [(extrude2d([(-1.315,2.365),(-0.45,2.365),(-0.60,2.80),(-1.315,2.80)],-0.085,0.05,plane="xz")), (extrude2d([(-0.42,2.365),(0.42,2.365),(0.57,2.80),(-0.57,2.80)],-0.095,0.05,plane="xz")), (extrude2d([(0.45,2.365),(1.315,2.365),(1.315,2.80),(0.60,2.80)],-0.082,0.05,plane="xz"))]))
+portada_dintel__cal = _cal(union([_c(s*1.09-0.20,s*1.09+0.20,-0.06,0.045,-0.5,2.36) for s in [-1,1]] + [_c(-1.29,1.29,-0.0605,0.0445,2.35,2.785)]))
+umbral__piedra = _pie(_b(-0.90,0.90,-0.22,0.42,-0.60,0.0,0.02))
+# --- repisas
+def _den(x,h) = extrude2d([(0.02,0),(-0.24,0),(-0.24,-0.05),(-0.17,-0.10),(-0.08,-h),(0.02,-h)], x-0.06, x+0.06, plane="yz")
+def _repi(w) = [_b(-w/2,w/2,-0.32,0.02,-0.06,0,0.01), _b(-w/2+0.04,w/2-0.04,-0.28,0.02,-0.11,-0.055,0.014), _b(-w/2+0.08,w/2-0.08,-0.24,0.02,-0.15,-0.105,0.01)]
+repisa_dentada_a__cal_t = _cal_t(union(_repi(2.35) + [_den(-0.96+0.32*i,0.20) | move(0,0,-0.145) for i in range(7)]))
+repisa_dentada_b__cal_t = _cal_t(union(_repi(3.0) + [_den(-1.28+0.32*i,0.20) | move(0,0,-0.145) for i in range(9)]))
+def _rroja(w) = _c(-w/2,w/2,-0.30,0.02,-0.52,0) | bevel(all,0.025,segs=2 if LOD==0 else 1)
+repisa_roja_a__cal_t = _cal_t(_rroja(2.15))
+repisa_roja_a__cal = _cal(union([_c(x-0.055,x+0.055,-0.22,0.02,-0.66,-0.50) for x in [-0.88,0,0.88]]))
+repisa_roja_b__cal_t = _cal_t(_rroja(1.90))
+repisa_roja_b__cal = _cal(union([_c(x-0.055,x+0.055,-0.22,0.02,-0.66,-0.50) for x in [-0.76,0,0.76]]))
+# --- grada de piedra en el portal
+grada__piedra = _pie(_b(-0.95,0.95,-0.32,0.05,-0.6,0.0,0.02))

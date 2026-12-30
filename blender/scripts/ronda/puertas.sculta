@@ -1,0 +1,46 @@
+# Puertas: el hueco va de -w/2 a w/2 y de 0 a h; la hoja, con la cara en y=0 (la casa la mete hacia dentro)
+# tablero: rebaje con campo biselado
+def _reb(x0,x1,z0,z1) = _c(x0,x1,-0.02,0.013,z0,z1)
+def _cam(x0,x1,z0,z1) = (_c(x0+0.016,x1-0.016,0.0,0.03,z0+0.016,z1-0.016) | bevel(all,0.011)) if LOD==0 else _c(x0+0.014,x1-0.014,0.002,0.03,z0+0.014,z1-0.014)
+def _hoja(x0,x1,z0,z1,P) = union([_c(x0,x1,0,0.05,z0,z1) | cut([_reb(p[0],p[1],p[2],p[3]) for p in P])] + [_cam(p[0],p[1],p[2],p[3]) for p in P])
+def _marcop(w,h,g) = [_c(-w/2,-w/2+g,0.012,0.09,0,h), _c(w/2-g,w/2,0.012,0.09,0,h), _c(-w/2,w/2,0.0125,0.0895,h-g,h)]
+# tablones verticales
+def _tablas(x0,x1,z0,z1,n) = _c(x0,x1,0,0.045,z0,z1) | cut([_c(x0+(x1-x0)*i/n-0.004,x0+(x1-x0)*i/n+0.004,-0.02,0.009,z0-1,z1+1) for i in range(1,n)]) if LOD==0 else _c(x0,x1,0,0.045,z0,z1)
+def _bisagra(x,z) = _c(x-0.11,x+0.11,-0.006,0.01,z-0.018,z+0.018)
+def _manija(x,z) = union([_v(x,-0.03,z-0.06,z+0.06,0.009,6), _c(x-0.012,x+0.012,-0.035,0.01,z+0.045,z+0.065), _c(x-0.012,x+0.012,-0.035,0.01,z-0.065,z-0.045), _c(x-0.022,x+0.022,-0.004,0.01,z-0.15,z-0.09)])
+# azul de tablas, dos hojas
+puerta_tablas__madera_t = _mad_t(union(_marcop(1.5,2.6,0.055) + [_tablas(-0.695,-0.004,0.01,2.545,5), _tablas(0.004,0.695,0.01,2.545,5)]))
+puerta_tablas__hierro = _hierro(union([_manija(0.06,1.05)]))
+# porton rosado: dos hojas de nervios y montante de celosia
+_ner = [_c(s*0.6-0.55+1.1*i/7-0.016,s*0.6-0.55+1.1*i/7+0.016,-0.016,0.02,0.10,2.27) for s in [-1,1] for i in range(8)]
+puerta_celosia__madera_t = _mad_t(union(_marcop(2.4,3.3,0.07) + [_c(-1.13,-0.004,0,0.045,0.01,2.32), _c(0.004,1.13,0,0.045,0.01,2.32), _c(-1.14,1.14,-0.012,0.07,2.32,2.42)] + (_ner if LOD==0 else [])))
+def _rom(s,y) = [_c(-0.75,0.75,y,y+0.008,-0.009,0.009) | rot(0,s*45,0) | move(-1.6+0.2*i,0,2.83) for i in range(17)]
+puerta_celosia__hierro = _hierro(union([_manija(0.07,1.05)] + ([m | intersect(_c(-1.135,1.135,-1,1,2.415,3.235)) for m in _rom(1,0.012)[2:15] + _rom(-1,0.0215)[2:15]] if LOD==0 else [])))
+puerta_celosia__vidrio = _vid(_c(-1.135,1.135,0.045,0.055,2.41,3.24))
+# dos hojas de tres tableros
+def _P2(a,b,m) = [(s*(a+b)/2-(b-a)/2+m, s*(a+b)/2+(b-a)/2-m, z[0], z[1]) for s in [-1,1] for z in [(0.12,0.80),(0.93,1.50),(1.63,2.20)]]
+puerta_dos__madera_t = _mad_t(union(_marcop(1.25,2.35,0.045) + [_hoja(-0.58,-0.003,0.01,2.30,_P2(0.003,0.58,0.085)[0:3]), _hoja(0.003,0.58,0.01,2.30,_P2(0.003,0.58,0.085)[3:6]), _b(-0.03,0.03,-0.012,0.02,0.02,2.29,0.006)]))
+puerta_dos__hierro = _hierro(union([torus(0.035,0.006,segs=8,rings=4) | rot(90,0,0) | move(0.10,-0.012,1.18), _v(0.10,-0.004,1.205,1.235,0.014,6)]))
+# tres hojas de tres tableros con friso abajo (portada de piedra)
+def _P3(c) = [(c-0.20,c+0.20,0.23,0.72),(c-0.20,c+0.20,0.86,1.50),(c-0.20,c+0.20,1.64,2.13)]
+puerta_tres__madera_t = _mad_t(union(_marcop(1.72,2.35,0.04) + [_hoja(c-0.271,c+0.271,0.01,2.31,_P3(c)) for c in [-0.546,0,0.546]] + ([_b(c-0.268,c+0.268,-0.02,0.01,0.03,0.13,0.012) for c in [-0.546,0,0.546]] + [_b(c-0.045,c+0.045,-0.016,0.01,1.0,1.34,0.01) for c in [-0.546,0,0.546]] if LOD==0 else [])))
+puerta_tres__hierro = _hierro(union([_manija(-0.235,1.2), _v(-0.235,-0.012,1.36,1.44,0.02,6)]))
+# una hoja con montante de vidrio
+puerta_montante__madera_t = _mad_t(union(_marcop(0.96,2.98,0.055) + [_hoja(-0.425,0.425,0.01,2.18,[(x0,x0+0.29,z[0],z[1]) for x0 in [-0.34,0.05] for z in [(0.12,0.78),(0.92,1.22),(1.36,2.06)]]), _c(-0.43,0.43,-0.01,0.07,2.18,2.27), _c(-0.43,0.43,0.012,0.05,2.27,2.31), _c(-0.43,0.43,0.012,0.05,2.89,2.93), _c(-0.43,0.43,0.0125,0.0495,2.585,2.61)] + [_c(x-0.0125,x+0.0125,0.012,0.0498,2.29,2.91) for x in [-0.145,0.145]] + [_c(s*0.41-0.02,s*0.41+0.02,0.012,0.0502,2.28,2.92) for s in [-1,1]]))
+puerta_montante__vidrio = _vid(_c(-0.425,0.425,0.03,0.036,2.28,2.925))
+puerta_montante__hierro = _hierro(union([_manija(-0.36,1.06)]))
+# casa naranja: dos hojas angostas de tres tableros
+puerta_angosta__madera_t = _mad_t(union(_marcop(1.08,2.45,0.045) + [_hoja(s*0.2475-0.2445,s*0.2475+0.2445,0.01,2.40,[(s*0.2475-0.165,s*0.2475+0.165,z[0],z[1]) for z in [(0.12,0.72),(0.86,1.56),(1.70,2.28)]]) for s in [-1,1]]))
+puerta_angosta__hierro = _hierro(union([_manija(0.07,1.06)]))
+# porton de la portada de arco: friso con dos tableros, dos hojas y remate curvo
+_R = 1.35
+_zc = 2.45+0.27-_R
+def _arx(a,r,n) = [(-a+2*a*i/n, _zc+sqrt(r*r-(-a+2*a*i/n)*(-a+2*a*i/n))) for i in range(n+1)]
+_arc = _arx(0.81,1.35,12 if LOD==0 else 5)
+def _PA(s) = [(s*0.405-0.31,s*0.405-0.045,1.23,1.95),(s*0.405+0.045,s*0.405+0.31,1.23,1.95),(s*0.405-0.31,s*0.405+0.31,0.86,1.12),(s*0.405-0.31,s*0.405-0.045,0.13,0.75),(s*0.405+0.045,s*0.405+0.31,0.13,0.75)]
+porton_arco__madera_t = _mad_t(union([_hoja(s*0.4045-0.401,s*0.4045+0.401,0.01,2.05,_PA(s)) for s in [-1,1]] + [_hoja(-0.80,0.80,2.056,2.44,[(-0.72,-0.05,2.13,2.36),(0.05,0.72,2.13,2.36)]), extrude2d([(-0.81,2.43)] + [(p[0],p[1]) for p in _arc] + [(0.81,2.43)], -0.05, -0.004, plane="xz") if 0 else extrude2d([(0.81,2.43)] + [(-p[0],p[1]) for p in _arc] + [(-0.81,2.43)], 0.004, 0.05, plane="xz"), _c(-0.81,0.81,0.045,0.09,0,2.44)]))
+porton_arco__hierro = _hierro(union([_v(-0.60+0.045*i,-0.022,0.84,1.14,0.0065,5) for i in range(5)] + [_c(-0.62,-0.40,-0.028,0.02,z,z+0.014) for z in [0.90,1.07]] + [_manija(0.05,1.08)]))
+# tienda abierta: marco, dos hojas con vidrio dobladas y fondo oscuro
+tienda__madera_t = _mad_t(union(_marcop(1.85,2.3,0.06) + [_c(s*0.80-0.085,s*0.80+0.085,0.0,0.05,z[0],z[1]) for s in [-1,1] for z in [(0.02,0.75),(0.95,1.02),(2.12,2.24)]] + [_c(s*0.80-0.085,s*0.80-0.055,0.0005,0.0495,0.03,2.23) for s in [-1,1]] + [_c(s*0.80+0.055,s*0.80+0.085,0.0005,0.0495,0.03,2.23) for s in [-1,1]]))
+tienda__vidrio = _vid(union([_c(s*0.80-0.06,s*0.80+0.06,0.02,0.028,0.74,2.13) for s in [-1,1]]))
+tienda__oscuro = _osc(_c(-0.94,0.94,0.08,1.0,-0.03,2.34) | cut(_c(-0.92,0.92,-1,0.98,-0.01,2.32)))

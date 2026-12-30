@@ -15,14 +15,105 @@ const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 const muestras = (l, sel, nombre, elige) => nodo('div', { clase: 'iu-muestras', role: 'group', 'aria-label': nombre }, ...l.map(([c, n]) => { const b = nodo('button', { type: 'button', title: n, 'aria-label': n, 'aria-pressed': String(c === sel), clase: c < 0 ? 'iu-original' : '' }); if (c >= 0) b.style.background = hex(c); b.addEventListener('click', () => { for (const q of b.parentNode.children) q.setAttribute('aria-pressed', String(q === b)); elige(c); }); return b; }));
 const NOMBRES_COLOR = ['Blanco', 'Gris', 'Negro', 'Rojo', 'Azul', 'Verde', 'Naranja', 'Amarillo', 'Morado'];
 const ROPA_A = [[-1, 'Original'], [0x2f5d62, 'Petróleo'], [0x8b2f36, 'Vino'], [0x2f4f7a, 'Azul'], [0x4a6b4f, 'Verde'], [0xc9a24a, 'Mostaza'], [0xd8d4c8, 'Crudo'], [0x26282d, 'Negro'], [0x7a4a6d, 'Morado']], ROPA_B = [[-1, 'Original'], [0x3a4a63, 'Mezclilla'], [0x23262b, 'Negro'], [0x4a4038, 'Café'], [0x6b6257, 'Caqui'], [0x5c6670, 'Gris']];
-const PERSONAJES = [[8, 'Mateo'], [9, 'Camila'], [0, 'Oficinista'], [1, 'Estudiante'], [2, 'Mochilero'], [7, 'Deportista'], [3, 'Doña Rosa'], [5, 'Don Segundo'], [4, 'Vendedor'], [6, 'Guardia']];
+import { PRIMERO, VECINOS } from '../mundo/vecinos.js';
+const PERSONAJES = [[8, 'Mateo'], [9, 'Camila'], ...VECINOS.map((nombre,i) => [PRIMERO+i,nombre]), [0, 'Oficinista'], [1, 'Estudiante'], [2, 'Mochilero'], [7, 'Deportista'], [3, 'Doña Rosa'], [5, 'Don Segundo'], [4, 'Vendedor'], [6, 'Guardia']];
+
+import { PREMIO_SELLOS } from '../juego/actividades.js';
 
 export class Paneles {
   constructor(J, volver) { this.J = J; this.volver = volver; this.urls = []; }
   abre(id, s) { this.cierra(); this.s = s; if (this[`_${id}`]) { s.replaceChildren(); this[`_${id}`](s); } }
   cierra() { cancelAnimationFrame(this.cuadro); this.cuadro = 0; for (const u of this.urls) URL.revokeObjectURL(u); this.urls = []; }
 
+  _actividades(s, seccion = 'misiones') {
+    const J = this.J, M = J.mis, a = M.act;
+    const titulo = (t) => nodo('h3', { textContent: t });
+    const texto = (t) => nodo('span', { textContent: t });
+    const fila = (n, d, extra, b) => nodo('li', {}, nodo('div', {}, nodo('strong', { textContent: n }), texto(d)), extra, b);
+    const aviso = nodo('p', { clase: 'iu-nota', role: 'status' });
+    const mostrar = (p) => {
+      s.replaceChildren();
+      this._actividades(s, p);
+      s.querySelector('[aria-pressed=true]').focus();
+      s.parentElement.scrollTop = 0;
+    };
+    const actuar = (f) => {
+      const error = f();
+      if (!error) { this.volver(); return; }
+      aviso.textContent = error;
+      aviso.scrollIntoView({ block: 'nearest' });
+      J.son.ui('alerta');
+    };
+    s.append(nodo('div', { clase:'iu-saldo' }, nodo('h2', { textContent:'Actividades' }), texto('$' + J.dinero)),
+      nodo('div', { clase: 'iu-secciones' },
+        boton('Misiones · ' + M.hechas.size + '/' + M.lista.length, () => mostrar('misiones'), {'aria-pressed':String(seccion==='misiones')}),
+        boton('Pasaporte · ' + M.sellos.size + '/' + M.locales.length, () => mostrar('pasaporte'), {'aria-pressed':String(seccion==='pasaporte')}),
+        boton('Interiores', () => mostrar('interiores'), {'aria-pressed':String(seccion==='interiores')})),
+      aviso);
+    if (seccion === 'interiores') {
+      aviso.textContent = 'La Ronda · Camina hasta la puerta y pulsa E. Dentro, usa W A S D para caminar y el ratón para mirar. Pulsa E en la salida o Esc para volver a la calle.';
+      s.append(nodo('ul', { clase:'iu-lista' }, ...J.interiores.locales.map(l =>
+        fila(l.nombre, l.descripcion, null, a ? null : boton('Visitar', () => actuar(() => {
+          if (M.nivel) return 'Primero despista a la policía.';
+          J.paseos.deja(); J.ui.irA(null);
+          J.reaparecer(l.x,l.z);
+          J.aPie(l.llegada,l.puerta);
+          J.ui.titular(l.nombre, 'La Ronda · Acércate a la puerta y pulsa E');
+          J.guardar();
+        }))))));
+      if (a) s.append(texto('Termina tu actividad para viajar directamente a una puerta.'));
+      return;
+    }
+    if (seccion === 'pasaporte') {
+      aviso.textContent = 'Compra con E en cada mostrador para reunir los ocho sellos. El último te da $' + PREMIO_SELLOS + ' extra. Cada compra recupera hasta 25 de salud.';
+      s.append(nodo('ul', { clase:'iu-lista' }, ...M.locales.map(l => {
+        const listo = M.sellos.has(l.id);
+        return fila(l.nombre + ' · ' + l.zona, l.producto + ' · $' + l.precio,
+          listo ? nodo('b',{ clase:'iu-sello', textContent:'✓ Sello' }) : null,
+          a ? null : boton('Ir al local', () => actuar(() => {
+            if (M.nivel) return 'Primero despista a la policía.';
+            J.paseos.deja(); J.ui.irA(null);
+            J.reaparecer(l.x,l.z);
+            const q = l.s ? J.suelo.calle.punto(l.s-5) :
+              { x:l.x+Math.sin(l.giro)*5, z:l.z+Math.cos(l.giro)*5 };
+            J.aPie(q,l);
+            J.ui.titular(l.nombre,l.zona + ' · Acércate al mostrador');
+            J.guardar();
+          })));
+      })));
+      if (a) s.append(texto('Termina tu actividad para viajar directamente a un local.'));
+      return;
+    }
+    if (a) {
+      const e = M.estado();
+      aviso.textContent = 'En curso · ' + e.titulo;
+      s.append(nodo('div',{ clase:'iu-encargo' }, nodo('strong',{textContent:e.objetivo}), texto(a.m.desc),
+        nodo('div',{}, boton('Continuar', () => this.volver()), boton('Cancelar actividad', (ev) => {
+          if (!ev.target.dataset.seguro) { ev.target.dataset.seguro = '1'; ev.target.textContent = 'Confirmar cancelación'; return; }
+          M.fin(false);
+          mostrar('misiones');
+        }))));
+      return;
+    }
+    aviso.textContent = 'Al empezar viajas al inicio del recorrido. Sigue el punto amarillo y pulsa E para interactuar. Usa F para bajar o subir.';
+    const lista = (misiones) => nodo('ul', { clase:'iu-lista iu-ofertas' }, ...misiones.map(m => {
+      const hecha = M.hechas.has(m.id), disponible = M.disponible(m);
+      const precio = m.id === 'taxi' ? '$45 × 3' : '$' + m.pago;
+      return fila((hecha ? '✓ ' : '') + m.titulo, m.desc, disponible ? nodo('b',{ clase:'iu-sello', textContent:precio }) : null,
+        disponible ? boton(hecha ? 'Repetir' : 'Empezar', () => actuar(() => M.empezar(m,true)), { 'data-mision':m.id }) :
+          nodo('b',{ clase:'iu-cerrado', textContent:'Bloqueado' }));
+    }));
+    s.append(titulo('Historia'), lista(M.lista.slice(0,1)),
+      titulo('Trabajos con vehículo incluido'));
+    if (!M.hechas.has('ronda')) s.append(nodo('p',{clase:'iu-nota',textContent:'Completa Una noche en La Ronda para abrir los dos turnos.'}));
+    s.append(lista(M.lista.filter(m => m.tipo)), titulo('Recorridos y desafíos'), lista(M.lista.slice(1).filter(m => !m.tipo)));
+  }
+
   _paseos(s) {
+    if (this.J.mis.act) {
+      s.append(nodo('h2', { textContent:'Paseos' }), nodo('p', { textContent:'Termina o cancela tu actividad antes de iniciar un paseo.' }));
+      return;
+    }
     const P = this.J.paseos; s.append(nodo('h2', { textContent: 'Paseos' }), nodo('p', { clase: 'iu-nota', textContent: 'Rutas sin tiempo límite. En cada parada se detiene la guía y sale una ficha del lugar.' }), nodo('ul', { clase: 'iu-lista' }, ...PASEOS.map((p) => {
       const act = P.act && P.act.p === p; return nodo('li', {}, nodo('div', {}, nodo('strong', { textContent: p.n }), nodo('span', { textContent: `${p.d} ${p.l.length} paradas.${P.hechos.has(p.id) ? ' Ya lo completaste.' : ''}${act ? ` Vas por la ${P.act.i + 1}.` : ''}` })), act ? boton('Dejar', () => { P.deja(); rehace(s, () => this.abre('paseos', s)); }) : boton('Empezar', () => { this.volver(); P.empieza(p.id); })); })));
   }
@@ -42,18 +133,28 @@ export class Paneles {
 
   _partidas(s) {
     const P = this.J.partidas, aviso = nodo('p', { clase: 'iu-nota', role: 'status', textContent: 'El progreso se guarda solo. Aquí puedes tener copias aparte. Las fotos y las opciones no se incluyen.' }), lista = nodo('ul', { clase: 'iu-lista' });
-    const seguro = (t, f) => boton(t, (e) => { const b = e.target; if (b.dataset.seguro) f(); else { b.dataset.seguro = '1'; b.textContent = '¿Seguro?'; } }), carga = (f) => { try { f(); } catch (e) { aviso.textContent = e.message; } }, pinta = () => lista.replaceChildren(...P.lista().map((p, i) => { const guarda = () => { try { P.guarda(i + 1); aviso.textContent = `Partida guardada en la ranura ${i + 1}.`; this.J.son.ui('exito'); } catch { aviso.textContent = 'No hay espacio en el navegador.'; } rehace(lista, pinta); }; return nodo('li', {}, nodo('div', {}, nodo('strong', { textContent: `Ranura ${i + 1}` }), nodo('span', { textContent: p ? `${new Date(p.fecha).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short', hour12: false })}: ${p.resumen.pct} % de las calles, ${cuantos(p.resumen.barrios, 'barrio')}, ${cuantos(p.resumen.lugares, 'lugar')}` : 'Vacía' })), p ? seguro('Reemplazar', guarda) : boton('Guardar', guarda), p ? seguro('Cargar', () => carga(() => P.carga(i + 1))) : null); })); pinta();
+    const seguro = (t, f) => boton(t, (e) => { const b = e.target; if (b.dataset.seguro) f(); else { b.dataset.seguro = '1'; b.textContent = '¿Seguro?'; } }), carga = (f) => { try { f(); } catch (e) { aviso.textContent = e.message; } }, pinta = () => lista.replaceChildren(...P.lista().map((p, i) => { const guarda = () => { try { P.guarda(i + 1); aviso.textContent = `Partida guardada en la ranura ${i + 1}.`; this.J.son.ui('exito'); } catch { aviso.textContent = 'No hay espacio en el navegador.'; } rehace(lista, pinta); }; return nodo('li', {}, nodo('div', {}, nodo('strong', { textContent: `Ranura ${i + 1}` }), nodo('span', { textContent: p ? `${new Date(p.fecha).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short', hour12: false })}: ${p.resumen.pct} % de las calles, ${cuantos(p.resumen.barrios, 'barrio')}, ${cuantos(p.resumen.lugares, 'lugar')}${Number.isFinite(p.resumen.dinero) ? ` · $${p.resumen.dinero} · ${p.resumen.misiones} misiones` : ''}${p.resumen.activa ? ' · ' + p.resumen.activa : ''}` : 'Vacía' })), p ? seguro('Reemplazar', guarda) : boton('Guardar', guarda), p ? seguro('Cargar', () => carga(() => P.carga(i + 1))) : null); })); pinta();
     const arch = nodo('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => { const f = arch.files[0]; arch.value = ''; if (!f) return; try { const pon = await P.importa(f); aviso.replaceChildren('La partida del archivo reemplazará a la actual. ', boton('Reemplazar y cargar', () => carga(pon))); aviso.lastChild.focus(); } catch (e) { aviso.textContent = e.message; } } });
     s.append(nodo('h2', { textContent: 'Partidas' }), aviso, lista, nodo('h3', { textContent: 'Llevarla a otro equipo' }), nodo('p', { clase: 'iu-fila' }, boton('Descargar copia', () => P.exporta()), boton('Cargar desde un archivo', () => arch.click()), arch));
   }
 
   _personaje(s) {
     const J = this.J, W = 330, H = 440, lz = nodo('canvas', { width: W, height: H, clase: 'iu-figura', 'aria-label': 'Vista del personaje. Arrastra para girarlo' }), Q = J.persona, lado = nodo('div', {});
-    const elige = (k) => { Q.k = k; J.ponPersona(); }, lista = nodo('div', { clase: 'iu-elige', role: 'group', 'aria-label': 'Personaje' }, ...PERSONAJES.map(([k, n]) => boton(n, (e) => { for (const b of lista.children) b.setAttribute('aria-pressed', String(b === e.target)); J.son.ui('mover'); elige(k); colores(); }, { 'aria-pressed': String(k === Q.k) })));
-    const col = nodo('div', {}), colores = () => { col.replaceChildren(); if (![3, 4, 5, 6].includes(Q.k)) col.append(nodo('h3', { textContent: 'Prenda de arriba' }), muestras(ROPA_A, Q.ropa[0], 'Color de arriba', (c) => { Q.ropa[0] = c; J.ponPersona(); }), nodo('h3', { textContent: 'Prenda de abajo' }), muestras(ROPA_B, Q.ropa[1], 'Color de abajo', (c) => { Q.ropa[1] = c; J.ponPersona(); })); }; colores();
+    const elige = (k) => { Q.k = k;
+      if (k >= PRIMERO) { Q.cuerpo3d = false; c3.setAttribute('aria-pressed', 'false'); }
+      alternativo.hidden = k >= PRIMERO;
+      J.ponPersona(); }, lista = nodo('div', { clase: 'iu-elige', role: 'group', 'aria-label': 'Personaje' }, ...PERSONAJES.map(([k, n]) => boton(n, (e) => { for (const b of lista.children) b.setAttribute('aria-pressed', String(b === e.target)); J.son.ui('mover'); elige(k); colores(); }, { 'aria-pressed': String(k === Q.k) })));
+    const col = nodo('div', {}), colores = () => { col.replaceChildren(); if (Q.k >= PRIMERO) col.append(nodo('p', { clase: 'iu-nota', textContent: 'Este vecino tiene ropa propia y esqueleto articulado.' }));
+      else if (![3, 4, 5, 6].includes(Q.k)) col.append(nodo('h3', { textContent: 'Prenda de arriba' }), muestras(ROPA_A, Q.ropa[0], 'Color de arriba', (c) => { Q.ropa[0] = c; J.ponPersona(); }), nodo('h3', { textContent: 'Prenda de abajo' }), muestras(ROPA_B, Q.ropa[1], 'Color de abajo', (c) => { Q.ropa[1] = c; J.ponPersona(); })); }; colores();
     const modo = nodo('div', { clase: 'iu-elige' }, ...[['Quieto', 0], ['Caminar', 1.4], ['Correr', 5.8]].map(([n, v]) => boton(n, (e) => { this.vel = v; for (const b of modo.children) b.setAttribute('aria-pressed', String(b === e.target)); }, { 'aria-pressed': String(v === 0) })));
     const c3 = boton('Cuerpo 3D articulado', async () => { c3.disabled = true; await J.ponCuerpo(!Q.cuerpo3d); c3.disabled = false; c3.setAttribute('aria-pressed', String(Q.cuerpo3d)); J.son.ui('mover'); }, { 'aria-pressed': String(!!Q.cuerpo3d) });
-    lado.append(nodo('h3', { textContent: 'Personaje' }), lista, col, nodo('h3', { textContent: 'Al caminar' }), nodo('div', { clase: 'iu-elige' }, c3), nodo('p', { clase: 'iu-nota', textContent: 'Sustituye a tu personaje por uno con mochila y bufanda que se mueve con el viento. No usa las prendas de arriba.' }), nodo('h3', { textContent: 'Vista' }), modo); s.append(nodo('h2', { textContent: 'Personaje' }), nodo('div', { clase: 'iu-dos' }, lz, lado)); this.vel = 0; this._vista(lz, W, H);
+    const alternativo = nodo('div', { hidden: Q.k >= PRIMERO }, nodo('h3', { textContent: 'Al caminar' }),
+      nodo('div', { clase: 'iu-elige' }, c3),
+      nodo('p', { clase: 'iu-nota', textContent: 'Sustituye a tu personaje por uno con mochila y bufanda que se mueve con el viento. No usa las prendas de arriba.' }));
+    lado.append(lista, col, nodo('h3', { textContent: 'Vista' }), modo, alternativo);
+    s.append(nodo('h2', { textContent: 'Personaje' }), nodo('div', { clase: 'iu-dos' }, lz, lado));
+    this.vel = 0;
+    this._vista(lz, W, H);
   }
   /** Dibuja el personaje girando, con el mismo material del juego. */
   async _vista(lz, W, H) {

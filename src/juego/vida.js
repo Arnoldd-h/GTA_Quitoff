@@ -23,7 +23,15 @@ export class Vida {
   _accion(f) {
     const J = this.J; if (J.viaje) { const w = J.viaje, p = J.trole.proxima(w.v); return w.pide ? { texto: `Bajas en ${p.n}`, hacer: () => { w.pide = false; } } : { texto: w.v.unidad.t > 0 ? `Pulsa E para bajar en ${p.n}` : `Pulsa E para bajar en la próxima: ${p.n}`, hacer: () => { w.pide = true; J.ui.mensaje(`Bajas en ${p.n}`, { tipo: 'info', ms: 2500 }); } }; }
     if (J.asiento) return J.asiento.sale ? null : { texto: 'Muévete o pulsa E para levantarte', hacer: () => J.bancas.levanta() };
+    const actividad = J.mis.accion(f);
+    if (actividad) return actividad;
     if (J.modo !== 'pie' || J.sube) return null; if (J.charlas.act) return { texto: J.charlas.ultima ? 'Pulsa E para despedirte' : 'Pulsa E para seguir', hacer: () => J.charlas.sigue() }; const p = J.pie, t = J.trole.cerca(p);
+    const puertaLocal = J.interiores?.accion(f);
+    if (puertaLocal) {
+      if (J.mis.nivel) return { texto: 'Despista a la policía antes de entrar' };
+      if (J.mis.act?.t != null) return { texto: 'Termina el encargo a tiempo antes de entrar' };
+      return puertaLocal;
+    }
     if (t && t.u) return { texto: `Pulsa E para subir al trole. Próxima: ${J.trole.par[(t.p.i + 1) % J.trole.par.length].n}`, hacer: () => { if (J.trole.sube(t.u) !== false) J.ui.mensaje('Pulsa C para cambiar de vista y E para bajar', { tipo: 'info', ms: 5000 }); } };
     let m = null, md = 2.6; for (const q of J.gente.l) { if (q === p || q.oculto || !['camina', 'quieto', 'vende', 'espera', 'sentado'].includes(q.est)) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < md) { md = d; m = q; } }
     if (m && m.est === 'vende') return { texto: `Pulsa E para comprar: ${m.puesto.toLowerCase()}`, hacer: () => { const di = J.gente.saluda(m, p); J.vida = Math.min(100, J.vida + 25); J.son.ui('compra'); J.ui.mensaje(`${m.puesto}. ${di}`, { tipo: 'exito', ms: 3000 }); } };

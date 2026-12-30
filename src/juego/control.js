@@ -33,6 +33,7 @@ export class Entrada {
 }
 
 const lerpA = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t, lim = (v, a, b) => Math.max(a, Math.min(b, v)), exp = (dt, k) => 1 - Math.exp(-dt * k);
+const QUIETA = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;   // quien pide menos movimiento se queda con la camara fija
 const CERCA = 0, MEDIA = 1, LEJOS = 2, PRIMERA = 3, CINE = 4, CENITAL = 5, VISTAS = ['Cercana', 'Media', 'Lejana', 'Primera persona', 'Cinemática', 'Cenital'], ZOOM_PIE = [2.2, 3.3, 5.2], MAS = [0, 1.7, 4.5, 0, 2.2, 0];
 export class Camara {
   constructor(c, suelo) {
@@ -52,7 +53,18 @@ export class Camara {
     if (viaje) fov = this._viaje(dt, o, e, c); else if (auto) fov = this._auto(dt, o, e, c, mueve); else fov = this._pie(dt, o, e, c);
     if (this.mz > 0) { this.mz = Math.max(0, this.mz - dt / .55); const t = this.mz * this.mz * (3 - 2 * this.mz); c.position.lerp(this.p0, t); c.quaternion.slerp(this.q0, t); }
     if (this.temblor > 0) { this.temblor -= dt; c.position.x += (Math.random() - .5) * this.temblor * .35; c.position.y += (Math.random() - .5) * this.temblor * .35; }
+    if (!QUIETA) this._pulso(dt, o, e, auto, viaje);
     this.fov += (fov - this.fov) * exp(dt, e.apunta && !auto ? 11 : 5); if (Math.abs(c.fov - this.fov) > .05) { c.fov = this.fov; c.updateProjectionMatrix(); }
+  }
+  /** Camara en mano: respira parada, acompana el paso, se ladea en las curvas y vibra con la velocidad o el campo. */
+  _pulso(dt, o, e, auto, viaje) {
+    const c = this.c, t = this.tp = (this.tp || 0) + dt, foto = this.modo === CENITAL, ap = !auto && o.apunta; if (foto) return; let al = 0, dy = 0, m = ap ? .35 : 1;
+    if (viaje) m = .5; else if (auto) {
+      const v = o.vel, u = lim((v - 24) / 30, 0, 1) * .55 + (o.capa > 3 && !o.aire && !o.F.heli ? lim(v / 14, 0, 1) * .8 : 0); if (this.modo !== PRIMERA) al = lim((o.giro || 0) * lim(v / 14, 0, 1) * .034, -.045, .045);
+      dy = u * .016 * (Math.sin(t * 47) + Math.sin(t * 31 + 1.7) * .7); m = .55;
+    } else { const a = (o.amp || 0) * (o.salto > 0 ? 0 : 1) * m, r = o.corre || 0; dy = -Math.abs(Math.sin(o.fase || 0)) * a * (.012 + .030 * r); al = Math.sin(o.fase || 0) * a * (.0022 + .0050 * r) + (o.lad || 0) * .09; }
+    this.la = (this.la || 0) + (al - (this.la || 0)) * exp(dt, 7); c.position.y += dy;
+    c.rotateX(m * .0021 * (Math.sin(t * .83) + .6 * Math.sin(t * 1.71 + 2))); c.rotateY(m * .0024 * (Math.sin(t * .61 + 1) + .6 * Math.sin(t * 1.37))); c.rotateZ(-this.la);
   }
   /** A pie: el raton gira la camara alrededor del hombro; el personaje no la arrastra. */
   _pie(dt, o, e, c) {
@@ -82,7 +94,7 @@ export class Camara {
     }
     if (this.modo === CENITAL) { const h = 46 + vel * .9 + this.zAuto * 5; c.position.set(o.x, o.y + h, o.z + .01); c.up.set(0, 0, -1); c.lookAt(o.x, o.y, o.z); c.up.set(0, 1, 0); return 50; }
     const heli = o.F.heli, cine = this.modo === CINE; if (cine && this.t <= 0) this.cine += dt * .18;
-    this._orbita(dt, o, c, this.r - this.des + (e.atras ? Math.PI : 0) + (cine ? this.cine : 0), (heli ? [9.5, 13.5, 20, 0, 16][this.modo] : 2.6 + o.M.largo * .82 + MAS[this.modo]) + vel * .035 + this.ac * .05 + this.zAuto, heli ? 2.6 : .75 + o.M.alto * .5, cine ? 0 : 2 + vel * .06); return cine ? 50 : 62 + Math.min(16, vel * .3);
+    this._orbita(dt, o, c, this.r - this.des + (e.atras ? Math.PI : 0) + (cine ? this.cine : 0), (heli ? [9.5, 13.5, 20, 0, 16][this.modo] : 2.6 + o.M.largo * .82 + MAS[this.modo]) + vel * .035 + this.ac * .05 + this.zAuto, heli ? 2.6 : .75 + o.M.alto * .5, cine ? 0 : 2 + vel * .06); return cine ? 50 : 62 + Math.min(21, vel * .36);
   }
   _orbita(dt, o, c, r, dis, al, ade) {
     const fx = Math.sin(r), fz = -Math.cos(r), ty = this._alto(o, true, dt) + al, co = Math.cos(this.i), si = Math.sin(this.i + (this.modo === LEJOS ? .05 : 0)), tunel = this.S.en(o.x, o.z, o.y + .5).tipo === 't' && this.S.r.tramo;

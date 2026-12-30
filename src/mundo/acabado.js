@@ -6,15 +6,27 @@ import { FINO, OCLUIR, BRILLO, margenPared } from './superficie.js';
 
 export const ENTORNO = `uniform sampler2D ruido; uniform vec3 horizonte, cenit, soldir, colorSol; uniform float mojado;
 vec3 entorno(vec3 r, vec3 p){
-  vec3 hd=mix(horizonte,vec3(dot(horizonte,vec3(.33))),.4), cd=mix(cenit,vec3(dot(cenit,vec3(.33))),.4)*.8;
+  vec3 hd=mix(horizonte,vec3(dot(horizonte,vec3(.33))),.24), cd=mix(cenit,vec3(dot(cenit,vec3(.33))),.22)*.8;
   vec4 s=textureLod(ruido,normalize(r.xz+vec2(1e-4))*.17+p.xz/230.,0.); float nb=textureLod(ruido,r.xz/(abs(r.y)+.35)*.13+.4,1.).x;
   float alto=.05+.36*smoothstep(.40,.62,s.x); vec3 cielo=mix(hd,cd,smoothstep(.02,.65,r.y)); cielo=mix(cielo,hd*1.12,.55*smoothstep(.52,.70,nb)*smoothstep(.1,.4,r.y));
   vec3 casas=hd*mix(vec3(.17,.17,.18),vec3(.52,.47,.41),smoothstep(.38,.62,s.y))*(.7+1.1*max(r.y,0.)), calle=hd*.15;
-  return mix(calle,mix(casas,cielo,smoothstep(alto-.035,alto+.035,r.y)),smoothstep(-.12,.0,r.y)); }`;
+  return mix(calle,mix(casas,cielo,smoothstep(alto-.035,alto+.035,r.y)),smoothstep(-.12,.0,r.y)); }
+
+// Una lectura por panel. La lluvia deforma el reflejo de la calle a lo largo del cristal.
+vec3 reflejoVidrio(vec3 p, vec3 n, vec3 vista, float distancia){
+  vec2 u=vec2(dot(p.xz,normalize(vec2(n.z,-n.x)+vec2(.0001))),p.y);
+  float proximidad=1.-smoothstep(7.,44.,distancia);
+  vec2 distorsion=textureLod(ruido,u*vec2(1.62,.19),mix(3.,.7,proximidad)).rg-.5;
+  float agua=proximidad*mojado;
+  vec3 r=reflect(vista,n);
+  r.y+=distorsion.y*(.018+.042*agua);
+  r.xz+=vec2(n.z,-n.x)*distorsion.x*(.018+.092*agua);
+  return entorno(normalize(r),p);
+}`;
 
 /** Material de una pieza de vehiculo. rueda: la pieza gira, asi que su altura propia no dice donde esta el suelo. */
 const TIPO = {        // f0 reflejo de frente, fg reflejo rasante, suc polvo
-  vidrio: { f0: .10, fg: .85, e: 3.2, suc: .10 }, pintura: { f0: .085, fg: .70, e: 3.2, suc: .40 }, metal: { f0: .34, fg: .5, e: 3, suc: .25 },
+  vidrio: { f0: .10, fg: .85, e: 3.2, suc: .10 }, pintura: { f0: .115, fg: .84, e: 3.4, suc: .30 }, metal: { f0: .34, fg: .5, e: 3, suc: .25 },
   plastico: { f0: .02, fg: .22, e: 4, suc: .5 }, faro: { f0: .10, fg: .6, e: 3, suc: .1 }, cola: { f0: .06, fg: .5, e: 3, suc: .15 }, mate: { f0: 0, fg: 0, e: 1, suc: .45 },
 };
 export function acabadoAuto(r, N, { rueda = false } = {}) {
@@ -30,9 +42,9 @@ export function acabadoAuto(r, N, { rueda = false } = {}) {
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.215,.17),suc);`)
       .replace('#include <opaque_fragment>', `{ vec3 vd=normalize(vPw-cameraPosition), n=normalize((vec4(normal,0.)*viewMatrix).xyz); vec3 la=noche>.01?farolas(vPw,n)*noche:vec3(0.); outgoingLight+=diffuseColor.rgb*la*1.3;
       ${rueda ? '' : 'outgoingLight*=mix(.42,1.,smoothstep(.10,.60,vLo.y+max(n.y,0.)*.5));'}
-      ${t.f0 ? `float nv=max(dot(-vd,n),0.); ${k === 'pintura' ? 'outgoingLight*=mix(.66,1.12,smoothstep(.05,.8,nv));' : ''} vec3 r=reflect(vd,n); float F=(${f(t.f0)}+${f(t.fg)}*pow(1.-nv,${f(t.e)}))*(1.-suc*1.2); vec3 en=entorno(r,vPw)+la*.3; ${k === 'metal' ? 'en*=mix(vec3(1.),diffuseColor.rgb*1.2,.6);' : ''} float so=max(dot(r,soldir),0.); outgoingLight=mix(outgoingLight,en,min(F,.9))+colorSol*(pow(so,420.)*2.2+pow(so,36.)*.10)*(1.-suc)${k === 'plastico' ? '*.25' : ''};` : ''} }\n#include <opaque_fragment>`);
+      ${t.f0 ? `float nv=max(dot(-vd,n),0.); ${k === 'pintura' ? 'outgoingLight*=mix(.52,1.16,smoothstep(.05,.85,nv)); { float dl=distance(vPw,cameraPosition); if(dl<16.) outgoingLight*=1.+(texture(ruido,(vLo.xz+vLo.y*vec2(.71,1.37))*41.).x-.5)*.55*nv*nv*(1.-smoothstep(7.,16.,dl)); }' : ''} vec3 r=reflect(vd,n); float F=(${f(t.f0)}+${f(t.fg)}*pow(1.-nv,${f(t.e)}))*(1.-suc*1.2); vec3 en=entorno(r,vPw)+la*.3; ${k === 'metal' ? 'en*=mix(vec3(1.),diffuseColor.rgb*1.2,.6);' : ''} float so=max(dot(r,soldir),0.); outgoingLight=mix(outgoingLight,en,min(F,.9))+colorSol*(${k === 'pintura' || k === 'vidrio' ? 'pow(so,900.)*5.5+pow(so,70.)*.20' : 'pow(so,420.)*2.2+pow(so,36.)*.10'})*(1.-suc)${k === 'plastico' ? '*.25' : ''};` : ''} }\n#include <opaque_fragment>`);
   };
-  r.customProgramCacheKey = () => `auto2${k}${rueda ? 'r' : ''}`; return r;
+  r.customProgramCacheKey = () => `auto3${k}${rueda ? 'r' : ''}`; return r;
 }
 
 /** Sombra de contacto: oscurece la calle justo debajo de cada auto, tambien donde ya no llega el mapa de sombras. */
@@ -86,9 +98,9 @@ const FUERZA = { muro: .6, sillar: .75, hormigon: 1, teja: .5, pizarra: .5, liso
 export function patina(m, { y, alto, relieve = '' }) {
   const f = (FUERZA[m.name] ?? .5).toFixed(2), base = { value: new THREE.Vector2(y, alto) };
   m.onBeforeCompile = (h) => {
-    h.uniforms.noche = U.noche; h.uniforms.ruido = U.ruido; h.uniforms.base = base; margenPared(h); for (const q of ['supe', 'micro', 'fino', 'soldir']) h.uniforms[q] = U[q]; if (relieve) h.fragmentShader = h.fragmentShader.replace('#include <normal_fragment_maps>', relieve);
+    h.uniforms.noche = U.noche; h.uniforms.ruido = U.ruido; h.uniforms.base = base; margenPared(h); for (const q of ['supe', 'micro', 'fino', 'soldir', 'mojado']) h.uniforms[q] = U[q]; if (relieve) h.fragmentShader = h.fragmentShader.replace('#include <normal_fragment_maps>', relieve);
     h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPm, vNm;').replace('#include <project_vertex>', '#include <project_vertex>\nvPm=(modelMatrix*vec4(transformed,1.)).xyz; vNm=(modelMatrix*vec4(normal,0.)).xyz;');
-    h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D ruido; uniform float noche; uniform vec2 base; uniform vec3 soldir; varying vec3 vPm, vNm; vec3 tG=vec3(0.), bG=vec3(0.);\n' + FINO)
+    h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D ruido; uniform float noche, mojado; uniform vec2 base; uniform vec3 soldir; varying vec3 vPm, vNm; vec3 tG=vec3(0.), bG=vec3(0.);\n' + FINO)
       .replace('#include <aomap_fragment>', OCLUIR)
       .replace('#include <opaque_fragment>', `{ vec3 vd=normalize(vPm-cameraPosition), nn=normalize((vec4(normal,0.)*viewMatrix).xyz); ${BRILLO('nn', 'vd', '1.')} }\n#include <opaque_fragment>`)
       .replace('#include <emissivemap_fragment>', `normal=normalize(normal+(viewMatrix*vec4(tG*mic.x+bG*mic.y,0.)).xyz*.42);\n#include <emissivemap_fragment>`)
@@ -101,7 +113,13 @@ export function patina(m, { y, alto, relieve = '' }) {
         vec3 c=mix(vec3(.050,.021,.010),vec3(.165,.077,.034),smoothstep(.3,.7,v.x*.55+v2.y*.45))*(.85+.3*fract(id*.618)); c*=mix(mix(.30,1.,(1.-smoothstep(.88,1.,ju))),.9,lod); float tr=abs(fract(um.y/.92)-.5)*2.; c*=mix(mix(.42,1.,(1.-smoothstep(.955,1.,tr))),.95,lod);
         vec2 q=(fract(vec2(tb*.5+.25,um.y/.46+.25))-.5)*vec2(.42,.46); float cl=(1.-smoothstep(.026,.036,length(q))); c=mix(c,vec3(.17,.125,.065)*(1.+q.y*22.),cl*(1.-lod)); diffuseColor.rgb=c*oc; }` : ''}
       #endif
-      diffuseColor.rgb*=1.+mic.z*.30+mic.w*.15; if(!mad){ float ch=pla?0.:smoothstep(.50,.72,g2.y)*smoothstep(.38,.60,g1.x), zo=(1.-smoothstep(0.,2.4,ap+(g3.x-.5)*2.2)); diffuseColor.rgb*=mix(1.,(.86+.28*g1.y)*(.92+.16*g3.y),${f}); diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.52,.46),clamp(.50*ch+.62*zo+.22*smoothstep(.52,.72,g3.z)*smoothstep(.45,.6,g1.z),0.,.85)*${f}); } }`)
+      // La junta y el zócalo retienen más agua que una pared lisa bajo una cornisa.
+      float exposicion=max(nm.y,smoothstep(.40,.69,g2.g)*.48+.20*(1.-smoothstep(.15,2.1,ap)));
+      float hum=clamp(mojado*exposicion,0.,1.);
+      float grano=(g3.b-.5)*(.12*${f});
+      rugo=clamp(mix(mad?.56:rugo,.26,hum*.76)-grano-mic.z*.09,.13,1.);
+      diffuseColor.rgb*=(1.+mic.z*.32+mic.w*.17+grano)*(1.-hum*(mad?.32:.24));
+      if(!mad){ float ch=pla?0.:smoothstep(.50,.72,g2.y)*smoothstep(.38,.60,g1.x), zo=(1.-smoothstep(0.,2.4,ap+(g3.x-.5)*2.2)); diffuseColor.rgb*=mix(1.,(.86+.28*g1.y)*(.92+.16*g3.y),${f}); diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.52,.46),clamp(.50*ch+.62*zo+.22*smoothstep(.52,.72,g3.z)*smoothstep(.45,.6,g1.z),0.,.85)*${f}); } }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ float va=clamp((vPm.y-base.x)/base.y,0.,1.); totalEmissiveRadiance+=diffuseColor.rgb*mix(vec3(1.,.66,.3),vec3(1.,.86,.62),va)*noche*(${m.name === 'muro' ? '.62-.32*va' : '1.05-.55*va'})*(1.-.75*max(normalize(vNm).y,0.)); }`);
   };
   m.customProgramCacheKey = () => `patina${m.name}${relieve ? 1 : 0}`; return m;
@@ -113,7 +131,13 @@ export function vidrioHito(m) {
     for (const q of ['horizonte', 'cenit', 'soldir', 'colorSol', 'ruido', 'mojado', 'noche']) h.uniforms[q] = U[q];
     h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPm;').replace('#include <project_vertex>', '#include <project_vertex>\nvPm=(modelMatrix*vec4(transformed,1.)).xyz;');
     h.fragmentShader = h.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPm; uniform float noche; ${ENTORNO}`)
-      .replace('#include <opaque_fragment>', `{ vec3 vd=normalize(vPm-cameraPosition), n=normalize((vec4(normal,0.)*viewMatrix).xyz); float nv=abs(dot(vd,n)); vec3 r=reflect(vd,dot(vd,n)>0.?-n:n); r.y+=(texture(ruido,vPm.xz*.11+vPm.y*.07).x-.5)*.10; float F=.22+.70*pow(1.-nv,3.); outgoingLight=mix(outgoingLight*.55,entorno(normalize(r),vPm),F)+colorSol*pow(max(dot(r,soldir),0.),200.)*1.4+vec3(1.,.72,.40)*noche*.22; diffuseColor.a=max(diffuseColor.a,F); }\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `{ vec3 vd=normalize(vPm-cameraPosition), n=normalize((vec4(normal,0.)*viewMatrix).xyz); float nv=clamp(abs(dot(vd,n)),0.,1.);
+        float F=.155+.77*pow(1.-nv,4.);
+        vec3 r=reflejoVidrio(vPm,n,vd,length(vPm-cameraPosition));
+        float destello=pow(clamp(dot(reflect(vd,n),soldir),0.,1.),220.);
+        vec3 interior=outgoingLight*.65+vec3(1.,.72,.40)*noche*.17;
+        outgoingLight=mix(interior,r,F)+colorSol*destello*(1.25-.55*mojado);
+        diffuseColor.a=max(diffuseColor.a,F); }\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'vidriohito'; return m;
 }

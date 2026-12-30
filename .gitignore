@@ -8,6 +8,16 @@ __pycache__/
 *.nbi
 *.blend1
 blender/.turno*
+blender/trabajo/
 
 # Ajustes personales de cada equipo
 .claude/
+
+# Referencias privadas y copia local de intercambio
+/People_Models/
+/GTA_Quitoff_solo_cambios/
+
+# Cachés de modelado (los recursos jugables sí van en public/assets)
+/blender/out/ronda/
+/datos/sat/
+/output/playwright/

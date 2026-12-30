@@ -76,3 +76,17 @@ export async function texturasHitos(R, nombres) {
     for (const t of [c, m]) if (t) { t.repeat.set(1, -1); t.needsUpdate = true; } sal[n] = { c, n: m };   // en glTF la v crece hacia abajo
   })); return sal;
 }
+
+/** Las 13 capas de La Ronda (cal, sillar, teja, adoquin...): color con la rugosidad en el alfa y normal. null si la grafica no admite la compresion: se queda el color medio. */
+export async function arregloRonda(R, calidad, aniso) {
+  const e = R.extensions, bc7 = e.get('EXT_texture_compression_bptc'), bc5 = e.get('EXT_texture_compression_rgtc'), n = calidad === 'baja' ? 512 : 1024, N = 13; if (!bc7 || !bc5 || cargarTexturas.sinComprimir) return null;
+  const c = vacio(R, n, N, THREE.RGBA_BPTC_Format, aniso, true), m = vacio(R, n, N, THREE.RED_GREEN_RGTC2_Format, Math.min(4, aniso), false); c.userData.gl = bc7.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT; m.userData.gl = bc5.COMPRESSED_RED_GREEN_RGTC2_EXT; let bien = true;
+  await porTandas([...Array(N).keys()], 3, async (i) => { const a = await binario(`tex/r${num(i)}.bin`); if (!a) { bien = false; return; } sube(R, c, i, a.c, 1024); sube(R, m, i, a.n, 1024); }); return bien ? { c, n: m } : null;
+}
+/** Un solo texel por capa con su color medio, para la version lejana y mientras llegan las texturas. */
+arregloRonda.medio = (l) => { const C = new Uint8Array(l.length * 4), M = new Uint8Array(l.length * 4).fill(128); l.forEach((q, i) => C.set([q[0], q[1], q[2], 215], i * 4)); return { c: arreglo(C, 1, l.length, true, 1), n: arreglo(M, 1, l.length, false, 1) }; };
+/** Mapa de luz: r sombra ambiental, g luz de los faroles. */
+arregloRonda.luz = (R, datos, plano, lado) => {
+  const m = [], bc5 = R.extensions.get('EXT_texture_compression_rgtc') && !cargarTexturas.sinComprimir; let o = 0, l = bc5 ? lado : lado / 2, t; for (; l >= 1; l >>= 1) { const b = bc5 ? Math.max(1, l >> 2) ** 2 * 16 : l * l * 2; m.push({ data: (bc5 ? datos : plano).subarray(o, o + b), width: l, height: l }); o += b; }
+  if (bc5) t = new THREE.CompressedTexture(m, lado, lado, THREE.RED_GREEN_RGTC2_Format); else { t = new THREE.DataTexture(m[0].data, lado / 2, lado / 2, THREE.RGFormat); t.generateMipmaps = true; } t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
+};

@@ -42,10 +42,10 @@ export class DistantTerrain {
     const demUrl = `${BASE}terrain/cotopaxi_dem.png`;
     const texUrl = `${BASE}terrain/cotopaxi_tex.jpg`;
 
-    const [dem, tex] = await Promise.all([
+    const [dem, tex] = __COTOPAXI__ ? await Promise.all([
       loader.loadAsync(demUrl).catch(() => null),
       loader.loadAsync(texUrl).catch(() => null),
-    ]);
+    ]) : [null,null];
 
     if (dem && tex) {
       tex.colorSpace = THREE.SRGBColorSpace;

@@ -36,7 +36,9 @@ export class Suelo {
     });
     return this;
   }
-  relieve(x, z) {
+  /** Cota del suelo natural. Dentro de una calle modelada (ronda.js) manda su propio perfil, llano de lado a lado. */
+  relieve(x, z) { const c = this.calle, y = this._relieve(x, z); return c && x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1 ? c.altura(x, z, y) : y; }
+  _relieve(x, z) {
     const u = (x - this.x0) / this.celda, v = (z - this.z0) / this.celda;
     const i = Math.min(Math.max(Math.floor(u), 0), this.nx - 2), j = Math.min(Math.max(Math.floor(v), 0), this.nz - 2), a = u - i, b = v - j, n = this.nx, H = this.H;
     const p = H[j * n + i], q = H[j * n + i + 1], r = H[(j + 1) * n + i], t = H[(j + 1) * n + i + 1];

@@ -24,6 +24,17 @@ function placa(ctx, fondo, tinta, dibujo) {          // cuadro de azulejo de 20 
 const DIBUJOS = {
   policia: (c) => placa(c, COLOR.rojo, COLOR.loza, () => { estrella(c, 12, 12, 7); c.fill(); }),
   policia2: (c) => placa(c, COLOR.cobalto, COLOR.loza, () => { estrella(c, 12, 12, 7); c.fill(); }),
+  interior: (c) => placa(c, '#9d4727', COLOR.loza, () => {
+    c.beginPath(); c.moveTo(7, 19); c.lineTo(7, 10); c.arc(12, 10, 5, Math.PI, 2 * Math.PI);
+    c.lineTo(17, 19); c.stroke(); c.fillRect(12, 12, 2, 2);
+  }),
+  comercio: (c) => placa(c, '#14716b', COLOR.loza, () => {
+    c.fillRect(5, 6, 14, 4);
+    c.fillRect(6, 11, 3, 7);
+    c.fillRect(10, 11, 8, 7);
+    c.fillStyle = '#14716b';
+    c.fillRect(12, 13, 4, 3);
+  }),
   mision: (c) => placa(c, COLOR.taxi, COLOR.noche, () => { c.fillRect(10.4, 5.5, 3.2, 8); c.fillRect(10.4, 15.4, 3.2, 3.2); }),
   taxi: (c) => placa(c, COLOR.taxi, COLOR.noche, () => {
     for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) c.fillRect(4 + i * 4, 8 + j * 4, 4, 4);

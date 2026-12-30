@@ -23,6 +23,7 @@ export const HTML_HUD = `
     <h2 data-r="misTitulo"></h2><p data-r="misObjetivo"></p>
     <p class="iu-mision-datos"><span data-r="misDistancia"></span><strong data-r="misTiempo" hidden></strong></p>
   </section>
+  <div class="iu-local iu-loza" data-r="local" hidden></div>
   <div class="iu-derecha">
     <div class="iu-hora-dinero"><span class="iu-tiempo" data-r="fps"></span><span class="iu-tiempo" data-r="tiempo"></span><span class="iu-hora" data-r="hora"></span><span class="iu-dinero" data-r="dinero"></span></div>
     <div class="iu-clima" data-r="climaPanel" role="group" aria-label="Clima">
@@ -118,7 +119,13 @@ export class Hud {
 
   actualizar(e, dt, destino, trazo) {
     this.t += dt;
-    this.mini.dibujar(e, this.t, dt, destino, trazo);
+    if (this._cambia('interior', e.interior || null)) {
+      this.raiz.classList.toggle('iu-interior', !!e.interior);
+      this.r.local.hidden = !e.interior;
+      this._texto('local', e.interior || '');
+      this.lento = 0;
+    }
+    if (!e.interior) this.mini.dibujar(e, this.t, dt, destino, trazo);
 
     const { r } = this;
     if (this._cambia('modo', e.modo)) this.raiz.classList.toggle('iu-a-pie', e.modo === 'pie');
@@ -172,7 +179,7 @@ export class Hud {
     this._texto('misDistancia', Number.isFinite(m.x) ? `A ${distancia(Math.hypot(m.x - e.x, m.z - e.z))}` : '');
     const hay = m.tiempo !== null && m.tiempo !== undefined;
     if (this._cambia('hayTiempo', hay)) this.r.misTiempo.hidden = !hay;
-    if (!hay) return;
+    if (!hay) { this.panelMision.classList.remove('iu-apuro'); return; }
     const s = Math.max(0, Math.ceil(m.tiempo));
     this._texto('misTiempo', `${Math.floor(s / 60)}:${dos(s % 60)}`);
     if (this._cambia('apuro', s <= 10)) this.panelMision.classList.toggle('iu-apuro', s <= 10);

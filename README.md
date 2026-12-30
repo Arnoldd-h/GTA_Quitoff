@@ -9,7 +9,7 @@
 
 # GTA_Quitoff
 
-Quito a escala real en el navegador, para recorrerlo en auto o a pie: del Panecillo a La Carolina, con unos 630 km de calles y 77.000 edificios. Es un mundo abierto para explorar: se puede tomar el trolebús, fotografiar lugares, seguir paseos guiados, juntar vehículos, sentarse en una plaza y conversar con la gente. Todavía no tiene misiones.
+Quito a escala real en el navegador, para recorrerlo en auto o a pie: del Panecillo a La Carolina, con unos 630 km de calles y 77.000 edificios. Es un mundo abierto para explorar: se puede tomar el trolebús, fotografiar lugares, seguir paseos guiados, juntar vehículos, sentarse en una plaza y conversar con la gente. El menú **Actividades** ofrece ocho misiones y un pasaporte de comercios. Empieza por **Una noche en La Ronda** para desbloquear el taxi y la moto de reparto.
 
 La geometría sale de datos abiertos procesados con Python, los modelos y las fachadas se generan con scripts de Blender, y el juego está escrito en JavaScript con Three.js y GLSL. No usa motor de videojuego: la física, el tráfico, el sonido y la interfaz están programados en este repositorio.
 
@@ -21,6 +21,14 @@ La geometría sale de datos abiertos procesados con Python, los modelos y las fa
     <img src="docs/readme/jugando.webp" width="824" alt="El juego en marcha: un auto rojo baja por la calle García Moreno detrás de un taxi y entra en la Plaza Grande, con el Palacio de Carondelet a la derecha y la Catedral al fondo.">
   </picture>
 </p>
+
+## Actividades y comercios
+
+**Actividades → Interiores → Visitar** te deja a pie ante una de tres puertas de La Ronda. Pulsa **E** para entrar al Café del Zaguán, el Taller de Barro o la Galería del Arco. Cada [interior](src/mundo/interiores.js) se construye en la primera visita. La [lógica de visita](src/juego/interiores.js) conserva la posición exterior, las colisiones del mobiliario y las interacciones propias de cada sala.
+
+Entra en **Actividades** desde el inicio o con **Esc**. Pulsa **Empezar** para ir a la salida y sigue el indicador amarillo. Usa **E** en las paradas y **F** para entrar o salir de un vehículo. Las partidas antiguas siguen siendo válidas. El [manual de juego](LEEME.md) explica los trabajos, el dinero y los sellos.
+
+El [catálogo de actividades](src/juego/actividades.js) reúne los objetivos y premios. El [sistema de misiones](src/juego/misiones.js) controla el progreso, las rutas, los pasajeros, los pagos y la policía. Los [puestos y quioscos](src/mundo/mercado.js) se generan sobre el terreno existente y usan sus mismas colisiones. Sus nombres, productos y encargos son ficticios.
 
 ## Jugar
 
@@ -52,7 +60,7 @@ Al ejecutarse, el juego depende de una sola librería, Three.js. Vite solo hace 
 | **NumPy** y **SciPy** | Relieve, vértices, normales e índices ([`1_terreno.py`](pipeline/1_terreno.py), [`7_edificios.py`](pipeline/7_edificios.py)) |
 | **Shapely** 2.1 | Bordes de calzada, veredas, cruces, puentes y recortes ([`4_prep.py`](pipeline/4_prep.py), [`6_suelo.py`](pipeline/6_suelo.py)) |
 | **Numba** 0.61 | Compresor propio de texturas BC7 y BC5 ([`bc.py`](pipeline/bc.py)) |
-| **Blender** 5.0 | 38 scripts para lugares, vehículos, peatones, mobiliario y fachadas; las fachadas se renderizan con Cycles ([`blender/scripts/`](blender/scripts)) |
+| **Blender** 5.0 | 56 scripts para lugares, vehículos, peatones, mobiliario y fachadas; las fachadas se renderizan con Cycles ([`blender/scripts/`](blender/scripts)) |
 | **OpenCV** y **Pillow** | Revoque, grietas, humedad y grafitis de las fachadas ([`fachadas_post.py`](blender/scripts/fachadas_post.py)) |
 
 ## Cómo funciona
@@ -102,7 +110,11 @@ Un vértice de edificio ocupa 20 bytes: posición en centímetros, capa de textu
 
 ### Modelos y texturas
 
-Los 91 modelos GLB (18 lugares, 11 vehículos, 10 personas, un perro y 51 objetos de la calle) se arman por piezas con `bpy`. Los lugares, los vehículos y las personas llevan dos niveles de detalle.
+Los 94 modelos GLB (18 lugares, 11 vehículos, 13 personas, un perro y 51 objetos de la calle) se arman por piezas con `bpy`. Los lugares, los vehículos y los personajes originales llevan dos niveles de detalle.
+
+En La Ronda hay 39 casas en seis tramos. Las piezas repetidas comparten geometría y los mapas de luz conservan las sombras y el color de los faroles. El juego carga de forma prioritaria el tramo más próximo a la cámara. Los peatones tienen recorridos propios a ambos lados del cruce de Guayaquil.
+
+Jorge, Andrés y Manuel tienen 53 huesos cada uno. Sus GLB incluyen color y normales de 1024 × 1024. En Alta y Ultra se cargan los atlas externos de 2048 × 2048. Desde Media, un mapa lineal de 512 × 512 distingue piel, ojos, pelo, cuero y tela y conserva la rugosidad que se definió en Blender. Cada esqueleto se anima por separado en [vecinos.js](src/mundo/vecinos.js). Los modelos cambian de detalle a 11 y 28 metros de cámara (6 y 28 en calidad baja).
 
 Cada fachada se modela en 3D y un render de Cycles saca a la vez sus tres mapas, alineados al píxel. Después, NumPy y OpenCV la envejecen.
 
@@ -116,6 +128,22 @@ Cada fachada se modela en 3D y un render de Cycles saca a la vez sus tres mapas,
 En la máscara, el canal rojo marca lo que se puede teñir, para que cada casa tenga su color, y el verde marca el vidrio, que se enciende de noche. El juego lleva los dos en el canal alfa del color. El azul es la rugosidad y solo se usa en Blender.
 
 Las 26 capas de fachada y las 14 de suelo pasan por un compresor propio de BC7 y BC5. Ocupan un byte por píxel, cuatro veces menos que sin comprimir, y la gráfica las lee tal cual. Si no admite esos formatos, el juego carga las versiones en JPG y PNG.
+
+### Casas, comercios y azoteas de cerca
+
+El juego toma como referencia el [modelado modular de viviendas](https://github.com/w1379/Asia-One/blob/main/production/v2/residence.py) y el [tratamiento de habitaciones iluminadas](https://github.com/w1379/Asia-One/blob/main/production/v2/inhabited_rooms.py) de Asia-One. Las piezas, los materiales y los cálculos de perspectiva se hicieron aquí para las dimensiones y texturas de Quito.
+
+- [Relieve de las fachadas](src/mundo/relieveEdificios.js) interpreta las coordenadas del atlas para situar balcones, cornisas, celosías, bajantes y equipos de climatización. [Las barandas](src/mundo/barandas.js) tienen paños de vidrio o aros de hierro. Cuando el pasamanos está completo, se retira su dibujo del fondo.
+- [Materiales](src/mundo/oficios.js) genera cuatro mapas repetibles de 256 × 256 para cal, hormigón, barro y zinc. Los canales guardan la normal, el cambio de color y la rugosidad. La altura del zócalo y la escorrentía se miden desde los bordes de cada pared.
+- [Ventanas](src/mundo/habitaciones.js) calcula qué parte del interior se ve desde la cámara. Las cortinas, los estores y las luminarias cambian según la vivienda. Las [vitrinas de La Ronda](src/mundo/carpinteriaRonda.js) incluyen estantes y vasijas con volumen. Sólo los tres locales marcados ofrecen salas caminables.
+- [Azoteas](src/mundo/azoteas.js) reconoce los tejados y los volúmenes de servicio ya presentes en los datos del edificio. Agrupa las cumbreras, casetas y depósitos cercanos en tres lotes.
+
+| Calidad | Relieve de fachada | Máximo de piezas de fachada | Perspectiva tras el vidrio | Detalle de azotea |
+|---|---:|---:|---:|---:|
+| Baja | Atlas | 0 | Sin profundidad | Modelo base |
+| Media | 36 m | 1.250 | 38 m | 52 m |
+| Alta | 54 m | 2.400 | 64 m | 88 m |
+| Ultra | 72 m | 3.400 | 64 m | 118 m |
 
 ### Carga por teselas
 
@@ -153,11 +181,16 @@ La avenida 6 de Diciembre desde el mismo punto, por dentro y terminada:
 - **Superficies:** [`9b_superficie.py`](pipeline/9b_superficie.py) genera un mapa de rugosidad y otro de oclusión ambiental para cada uno de los 14 suelos y las 26 fachadas: un arreglo BC5 de 40 capas. La oclusión sale de integrar el mapa de normales a una altura (Poisson con FFT). El brillo del sol usa GGX con esa rugosidad ([`superficie.js`](src/mundo/superficie.js)).
 - **Grano de cerca:** a menos de 20 m, una textura de ruido procedural añade microrrelieve al revoque, la piedra y el asfalto.
 - **Sombras suaves:** cinco lecturas del mapa de sombras deciden si el punto está de lleno al sol o a la sombra. Solo en los bordes se toman ocho más, en un disco que se ensancha cuanto más lejos está lo que tapa el sol.
-- **Imagen final:** `MeshLambertMaterial` ampliado con `onBeforeCompile`, sombras alrededor del jugador, niebla y tono ACES. El mobiliario, los árboles, los peatones y los autos lejanos se dibujan con `InstancedMesh`; el viento se anima en el shader de vértices.
+- **Imagen final:** `MeshLambertMaterial` ampliado con `onBeforeCompile`, sombras alrededor del jugador, niebla y tono ACES. El etalonaje va aparte, una vez por píxel, en la pasada final de Media, Alta y Ultra ([`cine.js`](src/mundo/cine.js)): sombras hacia el turquesa, luces hacia el ámbar y verdes contenidos. El mobiliario, los árboles, los peatones y los autos lejanos se dibujan con `InstancedMesh`; el viento se anima en el shader de vértices.
 - **Vegetación:** pasto y matorral en tres anillos de `InstancedMesh` hasta 1 km ([`vegetacion.js`](src/mundo/vegetacion.js)). Dónde crece cada especie lo dice `bioma_sat.png`, una imagen satelital clasificada en cuatro biomas. Replantar un anillo es un generador que avanza 1,5 ms por cuadro, para no dar tirones.
 - **Peñas:** en las laderas empinadas el suelo cambia a cangahua estratificada, con grietas y musgo, calculada en el shader.
 - **Horizonte:** el Cotopaxi es una malla con mapa de desplazamiento a 44 km ([`distantTerrain.js`](src/mundo/distantTerrain.js)).
-- **Alta y Ultra:** dos o tres cascadas de sombras, hasta 240 m. Cada una alumbra solo su franja, así que la suma es siempre un sol entero. Un compositor añade brillo, rayos de sol y, en Ultra, reflejos en el piso mojado ([`postproceso.js`](src/mundo/postproceso.js)).
+- **Hora dorada:** la luz del sol se dispersa en el aire solo al mirar hacia él, con un término añadido a `opaque_fragment`. El cielo suma una franja rosa y cúmulos de ruido periódico sobre las montañas ([`cielo.js`](src/mundo/cielo.js)).
+- **Alta y Ultra** usan dos o tres cascadas de sombras, hasta 240 m. [Atmósfera](src/mundo/atmosfera.js) reconstruye la posición a partir de la profundidad y evalúa la dispersión del sol a lo largo del rayo de cámara, con el mapa de sombras cercano. El alfa de las superficies opacas de suelo identifica la película de agua. Las superficies húmedas reflejan la escena visible mediante trazado en espacio de pantalla. El cristal de las ventanas refleja un entorno procedural.
+- **Acabado**. El [compositor](src/mundo/postproceso.js) aplica resplandor en HDR, nitidez limitada y balance de color en función del clima y la hora. En Media se usa la pasada ligera de [bordes](src/mundo/bordes.js) y los reflejos locales de los faroles. Se puede cambiar la calidad al jugar. Las texturas se eligen en la carga inicial.
+- **Clima**. [Cielo](src/mundo/cielo.js) comparte un campo periódico de nubes con el cálculo de la luz solar. [Meteoros](src/mundo/meteoros.js) separa lluvia, hielo y polvo. Las gotas siguen la velocidad relativa y el viento. Las ondas de impacto se apagan cuando para la lluvia, aunque el suelo conserve humedad.
+- **Piel, pelo y tela:** el shader sabe por la casilla de la hoja qué está pintando. La piel deja pasar luz rojiza en el borde de la sombra, el pelo tiene dos brillos a lo ancho del mechón y la tela, pelusa al trasluz.
+- **Movimiento:** la cadera viaja sobre el pie que apoya, el cuerpo se inclina al arrancar, frenar y girar, y parado el peso cambia de pierna. La gente mira el teléfono, conversa con las manos y cae suelta. La cámara respira, acompaña el paso y se ladea en las curvas; con `prefers-reduced-motion` se queda fija.
 - **Personas:** no llevan esqueleto. Cadera, rodilla, hombro, codo y cuello se doblan en el shader de vértices a partir de la fase del paso, así que cada modelo se dibuja en una sola llamada por nivel de detalle ([`figura.js`](src/mundo/figura.js)). Comparten una hoja de tela, piel y pelo, y solo se envían a la gráfica las que entran en la cámara.
 
 <p>
@@ -172,7 +205,7 @@ Para no dibujar de más:
 - **Objetos y árboles:** en cada cuadro solo se envían los que entran en la vista o le dan sombra. El mapa de sombras dibuja aparte los que están a menos de 105 m.
 - **Autos cercanos:** proyectan la sombra con su modelo sencillo, de una sola malla.
 - **Ciudad lejana:** las cajas van ordenadas por tamaño y se omiten las que medirían menos de cinco píxeles.
-- **Bordes:** en calidad Media se suavizan después de dibujar, con un filtro propio de tipo FXAA ([`bordes.js`](src/mundo/bordes.js)). Las calidades Alta y Ultra usan multimuestreo de 4x.
+- **Bordes:** en calidad Media se suavizan después de dibujar, con un filtro propio de tipo FXAA ([`bordes.js`](src/mundo/bordes.js)). La misma pasada añade resplandor, leído de los niveles reducidos de la imagen, rayos de sol y desenfoque de velocidad desde 50 km/h. Las calidades Alta y Ultra usan multimuestreo de 4x.
 - **Resolución:** baja hasta el 80 % si no se llega a unos 45 cuadros por segundo, y hasta el 60 % por debajo de 27. Cuando sobra tiempo, vuelve a subir.
 
 ### Física
@@ -310,11 +343,14 @@ npm run build
 
 `npm run dev` sirve el juego en `http://localhost:5180` y lo actualiza al guardar. `npm run build` compila en `dist/`, que es lo que abre `Jugar.bat`.
 
-Las pruebas corren en Node, sin navegador:
+Antes de compilar se validan las seis mallas cercanas, las seis lejanas, el perfil de la calle, el paso por el arco, las texturas y los tres personajes. `npm test` ejecuta todas las comprobaciones de Node, incluidas las de acceso a los comercios, economía y rutas. Con la versión compilada, `npm run actividades` prueba el encargo, la recarga, los comercios y los trabajos en Chromium. Tras compilar, `npm run arranque` comprueba el inicio en Chromium y `npm run recorrido` prueba también el selector, los seis tramos, la noche y las animaciones. Las dos últimas necesitan Python, Playwright y su Chromium. [Instrucciones de generación y pruebas](PROGRESS.md).
+
+También se puede ejecutar cada prueba de Node por separado.
 
 ```
 node pruebas/fisica.mjs     # aceleración, frenado, rutas y semáforos
 node pruebas/conduccion.mjs # volante, pedales, cámara y dibujo entre pasos
+node pruebas/animacion.mjs  # posturas, gestos, cámara en mano y efectos de lente
 node pruebas/vuelo.mjs      # helicóptero, árboles, clima a mano, empujones y vistas
 node pruebas/personaje.mjs  # barandas, cámara junto a paredes y mando
 node pruebas/trole.mjs      # recorrido, andenes, muros, objetos y cruces del trolebús
@@ -324,6 +360,20 @@ node pruebas/clima.mjs      # clima simulado frente al histórico
 node pruebas/calles.mjs     # calles tapadas por edificios u objetos
 node pruebas/niveles.mjs    # saltos, pendientes y uniones de túneles y rampas
 ```
+
+## Regenerar y validar el acabado gráfico
+
+El [viento](src/mundo/follaje.js) usa el mismo desplazamiento en el follaje y su sombra. La [vegetación](src/mundo/vegetacion.js) agrupa las instancias de pasto y matorral para recortar las que quedan fuera de cámara. El [horizonte](src/mundo/rendimiento.js) selecciona edificios por proyección, bruma y resolución. Las sombras del primer plano se actualizan cada cuadro y las cascadas de fondo se renuevan según el movimiento y el tiempo transcurrido.
+
+El [tráfico urbano](src/juego/conduccionUrbana.js) calcula la velocidad y distancia de seguimiento según la visibilidad, la adherencia y el peso del vehículo. También evalúa cruces, peatones y luces de parada antes de iniciar el giro.
+
+Conserva las capturas de la versión anterior si vas a comparar una nueva revisión. Para obtener la referencia de otra compilación usa `python pruebas/arranque.py --arquitectura antes --calidad alta --carpeta RUTA_ANTERIOR`. Ejecuta `npm run build` y `npm run arquitectura` en la versión actual. La prueba recorre 14 cámaras, toma tres primeros planos y alterna los cuatro perfiles. `python pruebas/comparar.py --arquitectura` crea `output/playwright/Arquitectura-Quito.html` con los 14 pares de imágenes incrustadas.
+
+Después de compilar, ejecuta `npm run distrito` para probar los tres interiores con teclado y la vegetación en La Carolina. `npm run rendimiento` mide tres cámaras en Alta a 960 × 600 con y sin renovación de las sombras de fondo y verifica una escena con tráfico. Las capturas y el JSON quedan en `output/playwright/`. Las latencias incluyen la sincronización con la GPU. Después de las pruebas de distrito, rendimiento y arquitectura, `python pruebas/visita.py` reúne las escenas del barrio en `output/playwright/Visitar-Quito.html`. Con los dos HTML locales ya creados, `python pruebas/galerias.py` valida sus imágenes y controles en Chromium sin conexión.
+
+Con los archivos de trabajo de Blender ya preparados, ejecuta `npm run personas:detalle` para volver a hornear los atlas de los tres vecinos o `npm run personas:detalle -- p02` para uno solo. El paso necesita los modelos intermedios `blender/trabajo/p0*_2.blend`, las texturas fuente y la biblioteca local de MakeHuman. `npm run personas` ejecuta también los pasos anteriores. Los archivos de ejecución se incluyen en `public/assets/modelos/peatones`.
+
+Usa `npm run build` y después `npm run graficos` con Chromium y Playwright instalados. La serie usa diez escenas a 960 × 600, sombras activadas y desactivadas y cambios de perfil. Para comparar revisiones conserva primero las capturas de la compilación anterior con `python pruebas/arranque.py --graficos antes --calidad alta`. Tras probar la revisión nueva, `python pruebas/comparar.py` empaqueta las dos series en un HTML local.
 
 ## Guía completa
 

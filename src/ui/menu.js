@@ -14,7 +14,7 @@ export const CONTROLES = [
   ['Mirar sobre el hombro, a pie', ['Botón derecho'], 'LT'],
   ['Cambiar de hombro, a pie', ['Q'], ''],
   ['Mirar atrás', ['X'], 'Pulsar palanca derecha'],
-  ['Conversar, sentarse, comprar o tomar el trole', ['E'], 'X'],
+  ['Entrar, salir, conversar, entregar o comprar', ['E'], 'X'],
   ['Modo foto', ['P'], ''],
   ['Subir o bajar del vehículo', ['F'], 'Y'],
   ['Pedir un helicóptero', ['G'], ''],
@@ -40,7 +40,7 @@ const EPOCAS = [['real', 'La fecha de hoy'], ...['Enero', 'Febrero', 'Marzo', 'A
 
 const CAMPOS = [
   { t: 'Imagen' },
-  { k: 'calidad', n: 'Calidad gráfica', op: [['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta'], ['ultra', 'Ultra']], nota: 'Baja la calidad si el juego va a tirones. Alta añade brillos, rayos de sol y banderines; Ultra, además, sombras hasta 240 m y reflejos en el piso mojado. Las dos piden una gráfica dedicada.' },
+  { k: 'calidad', n: 'Calidad gráfica', op: [['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta'], ['ultra', 'Ultra']], nota: 'Media equilibra detalle y fluidez. Alta añade texturas 2K para los vecinos, luz volumétrica y reflejos en el piso mojado. Ultra amplía las sombras y afina los reflejos. Reinicia el juego para cargar las texturas del nuevo nivel.' },
   { k: 'distancia', n: 'Distancia de dibujado', min: 400, max: 1500, paso: 50, ver: (v) => `${v} m`, lento: true },
   { k: 'sombras', n: 'Sombras', si: true },
   { k: 'cuadros', n: 'Mostrar cuadros por segundo', si: true },
@@ -84,7 +84,7 @@ const PANELES = {
   barrios: `<h2>Explora la ciudad</h2><p class="iu-exp-total"></p><ul class="iu-barrios"></ul>`,
   controles: `<h2>Controles</h2><table class="iu-controles"><thead><tr><th scope="col">Acción</th><th scope="col">Teclado</th><th scope="col">Mando</th></tr></thead><tbody>${
     CONTROLES.map(([n, t, m], i) => `<tr><th scope="row">${n}</th><td>${t.map(tecla).join('')}${i ? '' : ' o flechas'}</td><td>${m}</td></tr>`).join('')}</tbody></table>`,
-  paseos: '', personaje: '', garaje: '', album: '', partidas: '',
+  actividades: '', paseos: '', personaje: '', garaje: '', album: '', partidas: '',
   opciones: `<h2>Opciones</h2><form class="iu-opciones">${CAMPOS.map(campo).join('')}</form>`,
   creditos: `<h2>Créditos</h2><div class="iu-creditos">
     <p>Quito a escala real, del Panecillo a La Carolina, hecho para recorrerse manejando.</p>
@@ -99,12 +99,12 @@ const PANELES = {
 };
 
 const ENTRADAS = {
-  inicio: [['jugar', 'Jugar'], ['barrios', 'Barrios'], ['paseos', 'Paseos'], ['personaje', 'Personaje'], ['garaje', 'Garaje'], ['album', 'Álbum'], ['partidas', 'Partidas'], ['controles', 'Controles'], ['opciones', 'Opciones'], ['creditos', 'Créditos']],
-  pausa: [['reanudar', 'Reanudar'], ['mapa', 'Mapa'], ['barrios', 'Barrios'], ['paseos', 'Paseos'], ['personaje', 'Personaje'], ['garaje', 'Garaje'],
+  inicio: [['jugar', 'Jugar'], ['actividades', 'Actividades'], ['barrios', 'Barrios'], ['paseos', 'Paseos'], ['personaje', 'Personaje'], ['garaje', 'Garaje'], ['album', 'Álbum'], ['partidas', 'Partidas'], ['controles', 'Controles'], ['opciones', 'Opciones'], ['creditos', 'Créditos']],
+  pausa: [['reanudar', 'Reanudar'], ['mapa', 'Mapa'], ['actividades', 'Actividades'], ['barrios', 'Barrios'], ['paseos', 'Paseos'], ['personaje', 'Personaje'], ['garaje', 'Garaje'],
     ['album', 'Álbum'], ['partidas', 'Partidas'], ['reaparecer', 'Reaparecer en la vía'],
     ['controles', 'Controles'], ['opciones', 'Opciones'], ['creditos', 'Créditos']],
 };
-const LEYENDA = [['destino', 'Tu destino'], ['policia', 'Patrulla'], ['taller', 'Taller'], ['hito', 'Lugar destacado'], ['recorrida', 'Calle recorrida']];
+const LEYENDA = [['destino', 'Tu destino'], ['mision', 'Objetivo'], ['comercio', 'Comercio'], ['policia', 'Patrulla'], ['taller', 'Taller'], ['hito', 'Lugar destacado'], ['recorrida', 'Calle recorrida']];
 const ES_PANEL = (id) => id in PANELES;
 
 export class Menu {

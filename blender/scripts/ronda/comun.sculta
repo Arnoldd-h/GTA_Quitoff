@@ -1,0 +1,18 @@
+# Comun a todas las piezas de La Ronda: ronda_piezas.py lo pone delante de cada archivo.
+# Metros. Pared en y=0, la calle hacia -y, x centrada, z=0 en el piso de la pieza.  Nombres: pieza__material ; _t = lo tine cada copia.
+def _c(x0,x1,y0,y1,z0,z1) = box(x1-x0, y1-y0, z1-z0, at=((x0+x1)/2,(y0+y1)/2,(z0+z1)/2))
+def _b(x0,x1,y0,y1,z0,z1,w=0.006) = (_c(x0,x1,y0,y1,z0,z1) | bevel(all, w)) if LOD==0 else _c(x0,x1,y0,y1,z0,z1)
+def _v(x,y,z0,z1,r,n) = cyl(r, z1-z0, segs=n, at=(x,y,(z0+z1)/2))
+def _hierro(m) = m | mat("hierro", color=(0.035,0.035,0.04), metallic=0.6, roughness=0.45)
+def _cal(m) = m | mat("cal", color=(0.86,0.85,0.81), roughness=0.85)
+def _cal_t(m) = m | mat("cal_t", color=(0.9,0.89,0.86), roughness=0.85)
+def _mad(m) = m | mat("madera", color=(0.30,0.13,0.055), roughness=0.55)
+def _mad_t(m) = m | mat("madera_t", color=(0.42,0.2,0.09), roughness=0.55)
+def _vid(m) = m | mat("vidrio", color=(0.10,0.13,0.16), roughness=0.08)
+def _osc(m) = m | mat("oscuro", color=(0.012,0.011,0.012), roughness=1)
+def _pie(m) = m | mat("piedra", color=(0.16,0.155,0.15), roughness=0.85)
+def _pie_t(m) = m | mat("piedra_t", color=(0.33,0.31,0.29), roughness=0.85)
+def _lat(m) = m | mat("laton", color=(0.45,0.32,0.13), metallic=0.8, roughness=0.4)
+def _luz(m) = m | mat("luz", color=(1,0.85,0.6), emissive=(1,0.7,0.35), roughness=0.3)
+def _barro(m) = m | mat("barro", color=(0.42,0.17,0.09), roughness=0.8)
+def _loza(m) = m | mat("loza", color=(0.035,0.028,0.026), roughness=0.22)

@@ -109,6 +109,9 @@
 
 .iu-dialogo { position: absolute; left: 50%; bottom: 11.4em; transform: translateX(-50%); width: max-content; max-width: min(34em, 88vw); padding: .7em 1.2em .75em; font-size: 1.2em; line-height: 1.35; text-wrap: balance; }
 .iu-dialogo strong { display: block; margin-bottom: .1em; font-size: .85em; color: var(--taxi); }
+.iu-local { position: absolute; top: 1.1em; left: 1.1em; font-weight: 700; padding: .7em 1em; }
+.iu-interior :is(.iu-minimapa,.iu-mision,.iu-calle,.iu-clima,.iu-atm,.iu-mira,.iu-tiempo,.iu-emisora,.iu-hora) { display: none; }
+.iu-interior .iu-ayuda { bottom: 1.6em; white-space: normal; text-align: center; width: max-content; max-width: 62%; }
 .iu-ayuda { position: absolute; left: 50%; bottom: 7.6em; transform: translateX(-50%); padding: .75em 1.2em .7em; font-size: 1.12em; font-weight: 600; white-space: nowrap; }
 
 .iu-tablero { position: absolute; right: 1.5em; bottom: 1.5em; width: 19em; }
@@ -309,6 +312,14 @@ fieldset.iu-campo { position: relative; }
 .iu-original { background: linear-gradient(135deg, #fff 46%, var(--rojo) 46% 54%, #fff 54%) !important; }
 .iu-dos { display: flex; flex-wrap: wrap; gap: 1.6em; align-items: flex-start; } .iu-dos > div { flex: 1 1 16em; } .iu-dos > div > h3:first-child { margin-top: 0; }
 .iu-figura { width: 22em; max-width: 100%; border-radius: .35em; background: #24427c; cursor: grab; touch-action: none; }
+.iu-seccion-personaje .iu-dos { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1fr); gap: 1.2em; }
+.iu-seccion-personaje .iu-figura { position: sticky; top: 1em; width: 100%; height: auto; }
+.iu-seccion-personaje .iu-nota { margin-top: .8em; }
+.iu-seccion-personaje .iu-elige .iu-boton { padding: .48em .62em; }
+@media (max-width: 760px) {
+  .iu-seccion-personaje .iu-dos { grid-template-columns: 1fr; }
+  .iu-seccion-personaje .iu-figura { position: static; width: min(100%, 29vh); margin: auto; }
+}
 .iu-elige { display: flex; flex-wrap: wrap; gap: .4em; }
 .iu-menu .iu-elige .iu-boton { background: none; color: var(--cobalto); box-shadow: inset 0 0 0 .13em var(--cobalto); }
 .iu-menu .iu-elige .iu-boton[aria-pressed=true] { background: var(--cobalto); color: var(--loza); }
@@ -325,3 +336,21 @@ fieldset.iu-campo { position: relative; }
 [data-modo=inicio] .iu-entradas { overflow-y: auto; scrollbar-width: thin; }
 @media (max-height: 520px) { .iu-leyenda { display: none; } }
 @media (max-height: 660px) { [data-modo=inicio] .iu-entradas { bottom: 4vh; } [data-modo=inicio] .iu-entradas button { font-size: 1.35em; } [data-modo=inicio] .iu-entradas button:first-child { font-size: 2em; } }
+
+/* Actividades y pasaporte de comercios */
+.iu-saldo, .iu-secciones, .iu-encargo > div { display: flex; align-items: center; gap: .65em; flex-wrap: wrap; }
+.iu-saldo { justify-content: space-between; margin-bottom: .8em; }
+.iu-saldo h2 { margin-bottom: 0; }
+.iu-saldo span { font-size: 1.4em; color: var(--verde); font-weight: 700; }
+.iu-secciones { margin-bottom: 1.1em; }
+.iu-menu .iu-secciones [aria-pressed=false] { color: var(--cobalto); background: #e1e9f7; }
+.iu-menu .iu-secciones [aria-pressed=true] { background: var(--noche); color: var(--loza); }
+.iu-ofertas li { padding-block: .85em; }
+.iu-sello, .iu-cerrado { color: var(--verde); white-space: nowrap; }
+.iu-cerrado { color: #596479; font-weight: 500; }
+.iu-encargo { display: grid; gap: .85em; padding: 1.25em; border-left: .35em solid var(--taxi); background: #e8eef7; }
+.iu-encargo strong { color: var(--cobalto); font-size: 1.28em; }
+.iu-encargo .iu-boton + .iu-boton { color: var(--rojo); background: transparent; }
+.iu-leyenda { font-size: .9em; }
+@media (max-height: 790px) { .iu-leyenda { display: none; } }
+@media (max-width: 830px) { .iu-seccion-actividades .iu-lista li { flex-wrap: wrap; } .iu-seccion-actividades .iu-lista li > div:first-child { min-width: 65%; } }

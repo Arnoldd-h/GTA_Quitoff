@@ -4,6 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { BASE, TAM } from './datos.js';
 import { U } from './ciudad.js';
 import { desgaste, aguaPileta } from './acabado.js';
+import { PLANTAS as VIENTO, animarPlanta } from './follaje.js';
+import { crearAlcorques, alcorque } from './alcorques.js';
 
 /** Sube a la grafica solo los n primeros elementos de un atributo, no todo lo reservado. */
 export function subeParte(a, n) { a.clearUpdateRanges(); if (n > 0) { a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } }
@@ -17,7 +19,6 @@ export const CICLO = 46;
 /** 0 rojo, 1 ambar, 2 verde. Misma cuenta que el sombreador. */
 export function luzSemaforo(t, g, f) { const c = (t + (g % 8000) * 7.31 + f * CICLO / 2) % CICLO; return c < CICLO / 2 - 5 ? 2 : c < CICLO / 2 - 2 ? 1 : 0; }
 const LEJOS = { arbol_urbano: 85, eucalipto: 100, palmera: 90, cipres: 80, arupo: 80 }, DIST = { farola: 420, farol_colonial: 200, poste_electrico: 300, semaforo_brazo: 330, semaforo_poste: 220, parada_bus: 330, parada_trole: 420, parada_trole_c: 360, metro_boca: 400, valla_publicitaria: 450, kiosco: 260, puesto_comida: 220, arbusto: 130, agave: 110, senal_guia: 400 };
-const VIENTO = ['arbol_urbano', 'eucalipto', 'palmera', 'cipres', 'arupo', 'arbusto', 'agave', 'seto'];
 
 // focos: desplazamiento sobre el eje x, altura, radio e intensidad (sh: sin destello)
 const LUCES = { farola: [{ x: 2.1, y: 8.9, r: 17, i: 1 }], farol_colonial: [{ x: 0, y: 3.05, r: 11, i: .95 }], poste_electrico: [{ x: 0, y: 7.7, r: 14, i: .6 }], parada_trole: [-6, 0, 6].map((x) => ({ x, y: 3.2, r: 12, i: .8, sh: 1 })), parada_trole_c: [-3, 3].map((x) => ({ x, y: 3.2, r: 10, i: .8, sh: 1 })) };
@@ -26,6 +27,8 @@ const TROLE = (k) => k.startsWith('parada_trole');   // dato extra de cada estac
 export class Objetos {
   constructor(escena, suelo) { Object.assign(this, { escena, suelo }); this.tes = new Map(); this.tipos = []; this.radioArbol = 850; this.px = 1e9; this.sucio = false; this.volando = []; this.G = new THREE.Group(); escena.add(this.G); }
   async cargar(nombres, avance) {
+    this.alcorques = crearAlcorques();
+    this.G.add(this.alcorques);
     this.vallas = await new THREE.TextureLoader().loadAsync(BASE + 'vallas/vallas.jpg').catch(() => null); this.rotulos = await new THREE.TextureLoader().loadAsync(BASE + 'vallas/paradas.png').catch(() => null); for (const t of [this.vallas, this.rotulos]) if (t) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
     this.info = await fetch(BASE + 'modelos/mobiliario/mobiliario.json').then((r) => r.json()).catch(() => ({})); let n = 0;
     this.tipos = await Promise.all(nombres.map(async (k) => {
@@ -35,7 +38,7 @@ export class Objetos {
     // luz de farolas: rejilla (intensidad, intensidad*altura) que leen suelo, fachadas y autos, mas un destello en cada foco
     const n0 = 256; this.lz = new Uint16Array(n0 * n0 * 2); this.lf = new Float32Array(n0 * n0 * 2); this.lt = new THREE.DataTexture(this.lz, n0, n0, THREE.RGFormat, THREE.HalfFloatType); this.lt.minFilter = this.lt.magFilter = THREE.LinearFilter; this.lt.needsUpdate = true; U.luzM.value = this.lt;
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,240,214,1)'); gr.addColorStop(.12, 'rgba(255,206,140,.75)'); gr.addColorStop(.4, 'rgba(255,170,80,.16)'); gr.addColorStop(1, 'rgba(255,160,70,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(900 * 3), 3).setUsage(THREE.DynamicDrawUsage)); this.halo = new THREE.Points(g, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 4.2, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, fog: false })); this.halo.frustumCulled = false; this.halo.renderOrder = 3; this.G.add(this.halo);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(900 * 3), 3).setUsage(THREE.DynamicDrawUsage)); this.halo = new THREE.Points(g, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 2.35, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, fog: false })); this.halo.frustumCulled = false; this.halo.renderOrder = 3; this.G.add(this.halo);
   }
   _inst(g, k, lejos) {
     if (!g) return null; const L = [], esp = k.startsWith('semaforo_brazo');
@@ -58,13 +61,13 @@ export class Objetos {
         m.onBeforeCompile = (h) => { h.uniforms.noche = U.noche; h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDen;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDen=uv.x;'); h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nuniform float noche; varying float vDen;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.93,.8)*noche*vDen*.75;'); }; m.customProgramCacheKey = () => 'estacion';
       } else if (TROLE(k) && s.name === 'vidrio') { m.onBeforeCompile = (h) => { h.uniforms.noche = U.noche; h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nuniform float noche;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(1.,.84,.58)*noche*.55;'); }; m.customProgramCacheKey = () => 'vitrina'; }
       if (foco) { m.emissive.set(0xffc583); this.foco = this.foco || []; this.foco.push(m); }
-      if (v || sem) m.onBeforeCompile = (h) => {
+      if (sem) m.onBeforeCompile = (h) => {
         Object.assign(h.uniforms, { tiempo: U.tiempo, noche: U.noche });
-        h.vertexShader = h.vertexShader.replace('#include <common>', `#include <common>\nuniform float tiempo; ${ge.attributes.uv1 ? 'attribute vec2 uv1;' : ''} ${sem ? 'attribute float ext; varying float vLu; varying float vEst;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${sem ? `vLu=uv1.x; float gs=floor(ext/2.); float fa=ext-gs*2.; ${k === 'semaforo_poste' ? 'fa=1.-fa;' : ''} float cc=mod(tiempo+mod(gs,8000.)*7.31+fa*${CICLO / 2}.0,${CICLO}.0); vEst=cc<${CICLO / 2 - 5}.0?2.:cc<${CICLO / 2 - 2}.0?${k === 'semaforo_poste' ? '(fract(tiempo*1.6)<.5?2.:3.)' : '1.'}:0.;` : ge.attributes.uv1 || lejos ? `{ float w=${lejos ? 'uv.y' : 'uv1.x'}; vec3 o=modelMatrix[3].xyz;\n#ifdef USE_INSTANCING\no=instanceMatrix[3].xyz;\n#endif\nfloat f=sin(tiempo*1.5+o.x*.3+o.z*.2)*.5+sin(tiempo*3.7+o.x+position.y*.8)*.2; transformed.x+=f*w*.13; transformed.z+=f*w*.09; }` : ''}`);
-        if (v && !lejos) h.fragmentShader = h.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;');
-        if (sem) h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLu; varying float vEst; uniform float noche;').replace('#include <emissivemap_fragment>', `if(vLu<.75){ float q=floor(vLu*4.); vec3 c=q<.5?vec3(1.,.06,.03):q<1.5?vec3(1.,.55,.02):vec3(.05,1.,.42); float on=abs(q-vEst)<.5?1.:0.; diffuseColor.rgb=c*.09; totalEmissiveRadiance=c*on*3.8; }`);
+        h.vertexShader = h.vertexShader.replace('#include <common>', `#include <common>\nuniform float tiempo; attribute vec2 uv1; attribute float ext; varying float vLu; varying float vEst;`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvLu=uv1.x; float gs=floor(ext/2.); float fa=ext-gs*2.; ${k === 'semaforo_poste' ? 'fa=1.-fa;' : ''} float cc=mod(tiempo+mod(gs,8000.)*7.31+fa*${CICLO / 2}.0,${CICLO}.0); vEst=cc<${CICLO / 2 - 5}.0?2.:cc<${CICLO / 2 - 2}.0?${k === 'semaforo_poste' ? '(fract(tiempo*1.6)<.5?2.:3.)' : '1.'}:0.;`);
+        h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLu; varying float vEst; uniform float noche;').replace('#include <emissivemap_fragment>', `if(vLu<.75){ float q=floor(vLu*4.); vec3 c=q<.5?vec3(1.,.06,.03):q<1.5?vec3(1.,.55,.02):vec3(.05,1.,.42); float on=abs(q-vEst)<.5?1.:0.; diffuseColor.rgb=c*.09; totalEmissiveRadiance=c*on*3.8; }`);
       }; m.customProgramCacheKey = () => `obj${v ? 1 : 0}${sem ? k : 0}${lejos}${ge.attributes.uv1 ? 1 : 0}`; if (s.name === 'agua') aguaPileta(m); else if (!v && !lejos && !foco) desgaste(m, s.name);
       const cap = lejos ? 9000 : v ? 900 : k === 'poste_electrico' || k === 'farola' ? 500 : 180, im = new THREE.InstancedMesh(ge, m, cap); im.count = 0; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = !lejos && !/senal|placa/.test(k); im.receiveShadow = !lejos && !v;
+      if (v) animarPlanta(im, k, lejos);
       if (sem || rot) { im.ext = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); ge.setAttribute('ext', im.ext); } im.renderOrder = -1; this.G.add(im); L.push(im);
     }); return L;
   }
@@ -102,12 +105,20 @@ export class Objetos {
     }
   }
   _rellena(x, z) {
+    const bordes = this.alcorques;
+    bordes.count = 0;
     const N = this.tipos.map(() => [0, 0]), M = this._m || (this._m = new Float32Array(16)); let nh = 0; const H = this.halo.geometry, HP = H.attributes.position.array, fr = this.radioArbol, lf = this.lf, ox = Math.round(x / 1.5) * 1.5, oz = Math.round(z / 1.5) * 1.5; lf.fill(0); this.y0 = this.suelo.relieve(x, z);
     for (const T of this.tes.values()) {
       if (!T.limpio) { T.limpio = true; for (let i = 0; i < T.n; i++) if (VIENTO.includes(this.tipos[T.t[i]].k)) { const c = this.suelo.clase(T.p[i * 5], T.p[i * 5 + 2]); if (c === 9 || c === 10 || this.suelo.ocupa(T.p[i * 5], T.p[i * 5 + 2])) T.roto[i] = 1; } this._asienta(T); }   // ni arboles en el agua, ni en las canchas, ni sobre una calle hundida
       const cx = Math.max(T.ix * TAM - x, 0, x - (T.ix + 1) * TAM), cz = Math.max(T.iz * TAM - z, 0, z - (T.iz + 1) * TAM); if (cx * cx + cz * cz > fr * fr) continue;
       for (let i = 0; i < T.n; i++) {
         if (T.roto[i]) continue; const o = i * 5, px = T.p[o], pz = T.p[o + 2], d = Math.hypot(px - x, pz - z), k = this.tipos[T.t[i]], lim = LEJOS[k.k]; if (d > (lim ? fr : k.d)) continue;
+        if (lim && d < 94 && bordes.count < bordes.instanceMatrix.count) {
+          const sitios = T.alcorques ??= new Map();
+          if (!sitios.has(i)) sitios.set(i,alcorque(this.suelo,px,pz,T.p[o+1]));
+          const base = sitios.get(i);
+          if (base) bordes.setMatrixAt(bordes.count++,base);
+        }
         const lista = lim && d > lim && k.lejos ? k.lejos : k.cerca, q = lista === k.lejos ? 1 : 0; if (!lista) continue; const c = N[T.t[i]][q], e = T.p[o + 4], r = T.p[o + 3], co = Math.cos(r) * e, si = Math.sin(r) * e;
         M[0] = co; M[2] = -si; M[5] = e; M[8] = si; M[10] = co; M[12] = px; M[13] = T.p[o + 1]; M[14] = pz; M[15] = 1; let puesto = false, ext = T.x[i]; M[1] = 0; if (k.trole) { M[1] = ((ext >> 5) - 1024) / 5000 * e; ext &= 31; }
         const ca = k.cand[q]; if (c < lista[0].instanceMatrix.count) { ca.m.set(M, c * 16); if (ca.e) ca.e[c] = ext; puesto = true; } if (puesto) N[T.t[i]][q]++;
@@ -117,12 +128,39 @@ export class Objetos {
         }
       }
     }
+    for (const f of this.luces || []) {   // faroles que no son mobiliario: los de La Ronda. y es la del foco; h, su altura sobre el suelo
+      if (Math.hypot(f.x - x, f.z - z) > 260) continue; if (nh < 900) { HP[nh * 3] = f.x; HP[nh * 3 + 1] = f.y; HP[nh * 3 + 2] = f.z; nh++; } const u = (f.x - ox) / 1.5 + 128, w = (f.z - oz) / 1.5 + 128, R = f.r / 1.5;
+      if (u > R && w > R && u < 255 - R && w < 255 - R) for (let j = Math.ceil(w - R); j <= w + R; j++) for (let i = Math.ceil(u - R); i <= u + R; i++) { const q = ((i - u) ** 2 + (j - w) ** 2) / (R * R); if (q < 1) { const I = f.i * (1 - q) * (1 - q), m = (j * 256 + i) * 2; lf[m] += I; lf[m + 1] += I * (f.y - f.h - this.y0); } }
+    }
+    bordes.visible = bordes.count > 0;
+    if (bordes.visible) { subeParte(bordes.instanceMatrix,bordes.count); bordes.computeBoundingSphere(); }
     this.tipos.forEach((k, i) => k.cand.forEach((c, q) => { if (c) c.n = N[i][q]; })); this._cq = null; H.setDrawRange(0, nh); H.attributes.position.needsUpdate = true; for (let i = 0; i < lf.length; i++) this.lz[i] = lf[i] ? THREE.DataUtils.toHalfFloat(lf[i]) : 0; this.lt.needsUpdate = true; U.luzO.value.set(ox + .75, oz + .75, 384, this.y0);
+  }
+  _focos(x,z) {
+    const luz = U.focosCercanos.value, g = this.halo.geometry, p = g.attributes.position.array;
+    const candidatos = [];
+    for (let i=0;i<g.drawRange.count*3 && i<p.length;i+=3) {
+      const d = (p[i]-x)**2+(p[i+2]-z)**2;
+      if (d < 48*48) candidatos.push({i,d});
+    }
+    candidatos.sort((a,b) => a.d-b.d);
+    for (let j=0;j<luz.length;j++) {
+      const l=candidatos[j];
+      if (!l) { luz[j].set(0,0,0,0); continue; }
+      luz[j].set(p[l.i],p[l.i+1],p[l.i+2],1-THREE.MathUtils.smoothstep(l.d,24*24,48*48));
+    }
   }
   actualizar(x, z, dt, C) {
     if ((this.sucio && (this._e = (this._e || 0) + 1) % 8 === 0) || Math.hypot(x - this.px, z - this.pz) > 16) { this.px = x; this.pz = z; this.sucio = false; this._rellena(x, z); }
     if (C && this._movio(C)) this.recorta(C);
-    const n = U.noche.value; this.halo.material.opacity = n * .8; this.halo.visible = n > .02; if (this.foco) for (const f of this.foco) f.emissiveIntensity = n * 3.2;
+    const n = U.noche.value;
+    this.tFocos = (this.tFocos || 0)-dt;
+    if (n>.02 && U.calidadFx.value>.5 && U.mojado.value>.04 && this.tFocos<=0) {
+      this._focos(x,z);
+      this.tFocos=.22;
+    }
+    this.halo.material.opacity = n * (.39 + .18 * U.mojado.value);
+    this.halo.material.size = 2.15 + .75 * U.mojado.value; this.halo.visible = n > .02; if (this.foco) for (const f of this.foco) f.emissiveIntensity = n * 3.2;
     for (let i = this.volando.length; i--;) {
       const v = this.volando[i]; v.t += dt;
       if (v.arbol) {

@@ -9,6 +9,14 @@ export class Garaje {
   anota(v) { if (!v || v.tipo in this.l || !TIPOS.includes(v.tipo)) return false; this.l[v.tipo] = v.color; this._guarda(); return true; }
   pinta(tipo, color) { if (!(tipo in this.l) || SIN_COLOR.test(tipo)) return; this.l[tipo] = color; this._guarda(); const J = this.J, v = J.auto; if (v && v.tipo === tipo) { v.color = color; if (v.g) { J.flota.G.remove(v.g); v.g = null; } } else if (J.ultimo && J.ultimo.tipo === tipo) J.ultimo.color = color; }
   _cambia(tipo, v) { const J = this.J, n = J.flota.crear(tipo, v.x, v.y + .1, v.z, v.rumbo, this.l[tipo]); if (v.tipo === tipo) n.danio = v.danio; J.flota.quitar(v); J.auto = n; J.cam.ya = undefined; return n; }
+  /** Los turnos incluyen el vehículo. Queda disponible para recuperarlo desde el garaje. */
+  trabajo(tipo) {
+    const J = this.J;
+    const v = this._cambia(tipo, J.auto);
+    v.danio = 0;
+    this.anota(v);
+    J.reaparecer();
+  }
   /** Cambia el vehiculo actual por uno del garaje; a pie, lo deja en la calle mas cercana contigo dentro. */
   saca(tipo) { const J = this.J; if (!(tipo in this.l)) return 'Todavía no lo tienes'; if (J.mis.nivel) return 'Primero despista a la policía'; if (J.viaje) J.trole.baja(true); if (J.modo !== 'auto') J.reaparecer(); this._cambia(tipo, J.auto); J.reaparecer(); return null; }
 }

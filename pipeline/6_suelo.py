@@ -100,6 +100,7 @@ def tesela(ix,iz):
     e=ED[ET.query(bg.buffer(16),"intersects")]; urb=cerrar(U(shapely.buffer(e,9,quad_segs=2)),7).simplify(.6) if len(e) else VAC
     pon(4,urb); pon(6,bg)
     qt=QTr.query(bg,"intersects"); hoyo=U(QT[qt]) if len(qt) else None
+    cmod=[g for g in P.get("calle_modelada",[]) if g.intersects(bg)]; hoyo=U(cmod+([hoyo] if hoyo is not None else [])) if cmod else hoyo   # calles con calzada propia (4e_ronda.py)
     X=[];Y=[];Zz=[];C=[];N=[];I=[];nv=0; ras=Image.new("L",(TAM,TAM),6)
     for k in (*range(11),13):
         g=L[k]
@@ -119,6 +120,7 @@ def tesela(ix,iz):
         if not tri: continue
         c=np.round(np.concatenate(tri).reshape(-1,2),2); u,inv=np.unique(c,axis=0,return_inverse=True); x,zz=u.T
         X.append(x);Zz.append(zz);Y.append(T.h(x,zz)+(0 if k<3 else .15));C.append(np.full(len(x),k));N.append(normal(x,zz));I.append(inv.ravel()+nv);nv+=len(x)
+    for g in cmod: ImageDraw.Draw(ras).polygon([(a-x0,b-z0) for a,b in g.exterior.coords],fill=2)
     # bordillos
     if not R.is_empty:
         li=[]

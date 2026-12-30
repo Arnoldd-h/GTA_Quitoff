@@ -5,8 +5,23 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "npm run validar",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node pruebas/todas.mjs",
+    "validar": "node pruebas/ronda.mjs && node pruebas/modelos.mjs && node pruebas/graficos.mjs",
+    "arranque": "python pruebas/arranque.py",
+    "actividades": "python pruebas/arranque.py --actividades",
+    "arquitectura": "python pruebas/arranque.py --arquitectura actual --calidad alta",
+    "distrito": "python pruebas/arranque.py --distrito",
+    "rendimiento": "python pruebas/arranque.py --rendimiento actual --calidad alta",
+    "graficos": "python pruebas/arranque.py --graficos actual --calidad alta",
+    "personas:detalle": "python pipeline/personas.py --detalle",
+    "recorrido": "python pruebas/arranque.py --recorrido",
+    "ronda:exportar": "python pipeline/ronda.py",
+    "ronda:empaquetar": "python pipeline/11b_ronda.py",
+    "ronda:verificar": "node pruebas/ronda.mjs",
+    "personas": "python pipeline/personas.py"
   },
   "dependencies": {
     "three": "^0.188.0",

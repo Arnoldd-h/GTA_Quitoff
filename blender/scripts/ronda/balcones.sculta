@@ -1,0 +1,51 @@
+# Balcones y barandas
+_N = 5 if LOD==0 else 3
+# ---- casa azul: losa moldurada sobre cinco mensulas de voluta, barrotes rectos
+_men = [(0.02,0),(-0.60,0),(-0.60,-0.07),(-0.565,-0.125),(-0.47,-0.155),(-0.395,-0.21),(-0.345,-0.30),(-0.265,-0.345),(-0.175,-0.355),(-0.125,-0.41),(-0.075,-0.45),(0.02,-0.45)] if LOD==0 else [(0.02,0),(-0.60,0),(-0.57,-0.12),(-0.38,-0.22),(-0.27,-0.345),(-0.09,-0.45),(0.02,-0.45)]
+_mei = [(0.02,0),(-0.575,0),(-0.575,-0.06),(-0.54,-0.11),(-0.455,-0.135),(-0.375,-0.195),(-0.325,-0.28),(-0.25,-0.32),(-0.165,-0.33),(-0.11,-0.39),(-0.06,-0.43),(0.02,-0.43)]
+def _mensula(x) = [extrude2d(_men, x-0.105, x-0.03, plane="yz"), extrude2d(_mei, x-0.035, x+0.035, plane="yz"), extrude2d(_men, x+0.03, x+0.105, plane="yz")] if LOD==0 else [extrude2d(_men, x-0.105, x+0.105, plane="yz")]
+def _losa(w,d) = [_b(-w/2,w/2,-d,0.02,-0.055,0,0.008), _b(-w/2+0.035,w/2-0.035,-d+0.035,0.02,-0.10,-0.05,0.012), _b(-w/2+0.075,w/2-0.075,-d+0.075,0.02,-0.155,-0.095,0.008)]
+balcon_azul__cal_t = _cal_t(union(_losa(2.25,0.72) + [m | move(0,0,-0.15) for x in [-0.92,-0.46,0,0.46,0.92] for m in _mensula(x)]))
+def _recta(w,d,h,n,m) = [_c(-w/2-0.02,w/2+0.02,-d-0.02,-d+0.02,h-0.014,h), _c(-w/2,w/2,-d-0.01,-d+0.01,0.07,0.085)] + [_c(s*w/2-0.02,s*w/2+0.02,-d,0.02,h-0.014,h) for s in [-1,1]] + [_c(s*w/2-0.01,s*w/2+0.01,-d,0.02,0.07,0.085) for s in [-1,1]] + [_v(-w/2+w*i/n,-d,-0.01,h-0.005,0.012 if i==0 or i==n else 0.0075,_N) for i in range(n+1)] + [_v(s*w/2,-d+d*i/m,0.075,h-0.005,0.0075,_N) for s in [-1,1] for i in range(1,m)]
+balcon_azul__hierro = _hierro(union(_recta(2.1,0.63,0.95,16 if LOD==0 else 10,5 if LOD==0 else 3)))
+# ---- casa azul: baranda a ras de la ventana del primer piso
+baranda_ras__hierro = _hierro(union([_c(-0.84,0.84,-0.15,-0.11,0.936,0.95), _c(-0.83,0.83,-0.14,-0.12,0.05,0.065)] + [_c(s*0.82-0.012,s*0.82+0.012,-0.13,0.02,z,z+0.014) for s in [-1,1] for z in [0.05,0.936]] + [_v(-0.81+1.62*i/12,-0.13,0.0,0.94,0.0075,_N) for i in range(13)]))
+# ---- casa blanca: losa roja gruesa, barrotes abiertos hacia fuera y pasamanos de madera que sobresale en las esquinas
+def _gruesa(w,d,t) = (_c(-w/2,w/2,-d,0.02,-t,0) | bevel(all,0.03,segs=2 if LOD==0 else 1))
+def _incl(w,d,h,a,n,m) = [tube([(-w/2+w*i/n,-d+0.04,-0.02),(-w/2-a*0.6+(w+a*1.2)*i/n,-d+0.04-a,h)],r=0.0075,segs=_N) for i in range(n+1)] + [tube([(s*(w/2),-d+0.04+(d-0.1)*i/m,-0.02),(s*(w/2+a*0.6),-d+0.04-a+(d-0.1+a)*i/m,h)],r=0.0075,segs=_N) for s in [-1,1] for i in range(1,m+1)] + [_c(-w/2-0.03,w/2+0.03,-d+0.02-a*0.12,-d+0.04-a*0.12,0.11,0.122)]
+def _pasam(w,d,h,a) = [_b(-w/2-a*0.6-0.13,w/2+a*0.6+0.13,-d-a+0.005,-d-a+0.07,h-0.01,h+0.045), _b(-w/2-a*0.6-0.035,-w/2-a*0.6+0.035,-d-a-0.10,0.02,h-0.008,h+0.043), _b(w/2+a*0.6-0.035,w/2+a*0.6+0.035,-d-a-0.10,0.02,h-0.008,h+0.043)]
+balcon_rojo_a__cal_t = _cal_t(_gruesa(2.65,0.78,0.19))
+balcon_rojo_a__hierro = _hierro(union(_incl(2.5,0.76,0.98,0.10,17 if LOD==0 else 10,5 if LOD==0 else 3)))
+balcon_rojo_a__madera = _mad(union(_pasam(2.5,0.76,0.98,0.10)))
+balcon_rojo_b__cal_t = _cal_t(_gruesa(1.6,0.62,0.20))
+balcon_rojo_b__hierro = _hierro(union(_incl(1.5,0.60,0.86,0.07,11 if LOD==0 else 7,4 if LOD==0 else 2)))
+balcon_rojo_b__madera = _mad(union(_pasam(1.5,0.60,0.86,0.07)))
+# ---- casa crema: losa blanca sobre canes y balaustres de hierro con nudo
+def _can(x) = extrude2d([(0.02,0),(-0.70,0),(-0.72,-0.04),(-0.66,-0.09),(-0.10,-0.30),(0.02,-0.33)], x-0.05, x+0.05, plane="yz")
+def _losab(w,d) = [_b(-w/2,w/2,-d,0.02,-0.045,0,0.008), _b(-w/2+0.03,w/2-0.03,-d+0.03,0.02,-0.085,-0.04,0.01)]
+_pn = [(0,-0.01),(0.0085,-0.01),(0.0085,0.435),(0.029,0.475),(0.029,0.498),(0.0085,0.535),(0.0085,0.93),(0,0.93)]
+def _nudo(x,y,h) = [revolve(_pn,segs=5) | move(x,y,0)] if LOD==0 else [_v(x,y,-0.01,h,0.0095,_N)]
+def _nudos(w,d,h,n,m) = union([p for i in range(n+1) for p in _nudo(-w/2+w*i/n,-d,h)] + [p for s in [-1,1] for i in range(1,m) for p in _nudo(s*w/2,-d+d*i/m,h)] + [_c(-w/2,w/2,-d-0.012,-d+0.012,0.055,0.068)] + [_c(s*w/2-0.012,s*w/2+0.012,-d,0.02,0.055,0.068) for s in [-1,1]])
+def _pasab(w,d,h) = union([_b(-w/2-0.055,w/2+0.055,-d-0.055,-d+0.055,h,h+0.04), _b(-w/2-0.055,-w/2+0.055,-d,0.02,h+0.001,h+0.039), _b(w/2-0.055,w/2+0.055,-d,0.02,h+0.001,h+0.039)])
+balcon_can_a__cal = _cal(union(_losab(1.75,0.80) + [_pasab(1.6,0.72,0.92)]))
+balcon_can_a__cal_t = _cal_t(union([_can(x) | move(0,0,-0.08) for x in [-0.72,0,0.72]]))
+balcon_can_a__hierro = _hierro(_nudos(1.6,0.72,0.93,11 if LOD==0 else 8,5 if LOD==0 else 3))
+balcon_can_b__cal = _cal(union(_losab(3.35,0.80) + [_pasab(3.2,0.72,0.92)]))
+balcon_can_b__cal_t = _cal_t(union([_can(x) | move(0,0,-0.08) for x in [-1.5,-0.5,0.5,1.5]]))
+balcon_can_b__hierro = _hierro(_nudos(3.2,0.72,0.93,22 if LOD==0 else 15,5 if LOD==0 else 3))
+# ---- casa naranja: balaustrada de mamposteria sobre dos mensulas
+_bal = [(0,0.0),(0.05,0.0),(0.05,0.035),(0.033,0.06),(0.063,0.17),(0.056,0.24),(0.027,0.35),(0.045,0.395),(0.027,0.44),(0.05,0.53),(0.05,0.55),(0,0.55)] if LOD==0 else [(0,0),(0.05,0),(0.03,0.06),(0.06,0.19),(0.028,0.34),(0.05,0.55),(0,0.55)]
+_S = 8 if LOD==0 else 5
+def _balau(x,y) = revolve(_bal,segs=_S) | move(x,y,0.155)
+def _ped(x0,x1,y0,y1) = _b(x0,x1,y0,y1,0.10,0.75,0.01)
+def _uve(w,d,g,z0,z1,b) = [_b(-w/2,w/2,-d,-d+g,z0,z1,b), _b(-w/2,-w/2+g,-d+0.001,0.02,z0+0.0005,z1-0.0005,b), _b(w/2-g,w/2,-d+0.001,0.02,z0+0.0005,z1-0.0005,b)]
+balcon_balaustre__cal = _cal(union([_b(-0.99,0.99,-0.63,0.02,-0.06,0.0,0.01), _b(-0.95,0.95,-0.59,0.02,-0.125,-0.055,0.018), _b(-0.90,0.90,-0.54,0.02,-0.18,-0.12,0.01)] + _uve(1.86,0.57,0.20,-0.01,0.155,0.008) + _uve(1.86,0.57,0.20,0.695,0.775,0.008) + _uve(1.94,0.61,0.27,0.765,0.85,0.015) + [_ped(-0.93,-0.72,-0.57,-0.37), _ped(0.72,0.93,-0.57,-0.37), _ped(-0.93,-0.73,-0.07,0.02), _ped(0.73,0.93,-0.07,0.02)] + [_balau(-0.57+0.19*i,-0.47) for i in range(7)] + [_balau(s*0.83,-0.22) for s in [-1,1]] + [m | scale(1,0.8,0.85) | move(0,0,-0.17) for x in [-0.72,0.72] for m in _mensula(x)]))
+# ---- casa rosada: losa redondeada y baranda de volutas
+def _esp(r0,r1,a0,vueltas,n) = [(cos(a0+6.2832*vueltas*i/n)*(r0+(r1-r0)*i/n), sin(a0+6.2832*vueltas*i/n)*(r0+(r1-r0)*i/n)) for i in range(n+1)]
+_e1 = _esp(0.024,0.095,0,1.25,11)
+_vol = [(x-0.0,z) for (x,z) in _e1]
+def _fle(p) = sweep(rect2d(0.016,0.006),p,up=(0,1,0))
+def _ese(cx,y,s) = [_fle([(cx+s*(p[0]-0.06), y, 0.27+p[1]) for p in _vol] + [(cx+s*0.045,y,0.47),(cx-s*0.03,y,0.58)]), _fle([(cx-s*(p[0]-0.06), y, 0.69-p[1]) for p in _vol] + [(cx-s*0.045,y,0.50),(cx+s*0.03,y,0.40)])]
+def _marco(w,d,h) = [_c(-w/2-0.022,w/2+0.022,-d-0.022,-d+0.022,h-0.016,h), _c(-w/2,w/2,-d-0.009,-d+0.009,0.09,0.103)] + [_c(s*w/2-0.022,s*w/2+0.022,-d,0.02,h-0.0155,h-0.0005) for s in [-1,1]] + [_c(s*w/2-0.009,s*w/2+0.009,-d,0.02,0.0905,0.1025) for s in [-1,1]]
+balcon_forjado__cal_t = _cal_t(_c(-1.0,1.0,-0.80,0.02,-0.19,0) | bevel(all,0.06,segs=3 if LOD==0 else 1))
+balcon_forjado__hierro = _hierro(union(_marco(1.86,0.72,0.92) + [_v(-0.93+1.86*i/5,-0.72,-0.01,0.91,0.010,_N) for i in range(6)] + [_v(s*0.93,-0.36,-0.01,0.91,0.009,_N) for s in [-1,1]] + ([m for i in range(5) for m in _ese(-0.744+0.372*i,-0.72,1 if i%2==0 else -1)] if LOD==0 else [_v(-0.93+1.86*(i+0.5)/5,-0.72,0.1,0.91,0.009,3) for i in range(5)])))

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { BASE } from './datos.js';
 import { U, LUZ } from './ciudad.js';
 import { subeParte } from './objetos.js';
+import { aire, actualizarAire, VIENTO } from './follaje.js';
 
 const PRESETS = {
   baja: {
@@ -38,6 +39,70 @@ const PRESETS = {
 function hash2(x, z) {
   const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
   return s - Math.floor(s);
+}
+
+// La siembra dura varios cuadros. Mientras se construye la siguiente, la cámara puede
+// girar sobre la anterior. Los dos juegos de buffers se intercambian al terminar.
+function prepararSiembra(malla) {
+  const n = malla.instanceMatrix.count;
+  const siembra = malla._copia || (malla._copia = {
+    m: new Float32Array(16 * n), c: new Float32Array(3 * n),
+    e: malla.geometry.attributes.aCelda ? new Float32Array(n) : null, lotes: [],
+  });
+  siembra.nLotes = 0;
+  return siembra;
+}
+
+// Los lotes cuadrados contiguos permiten copiar tramos completos sin volver a recorrer
+// cada brizna en cada cuadro. El margen cubre ancho, pendiente y flexión.
+function agruparCelda(s, inicio, fin, margen, altura) {
+  if (inicio === fin) return;
+  const a = s.m;
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (let o = 16 * inicio + 12; o < 16 * fin; o += 16) {
+    minX = Math.min(minX, a[o]); maxX = Math.max(maxX, a[o]);
+    minY = Math.min(minY, a[o + 1]); maxY = Math.max(maxY, a[o + 1]);
+    minZ = Math.min(minZ, a[o + 2]); maxZ = Math.max(maxZ, a[o + 2]);
+  }
+  const j = s.nLotes++;
+  const lote = s.lotes[j] || (s.lotes[j] = { caja: new THREE.Box3() });
+  lote.caja.min.set(minX - margen, minY - margen * .55, minZ - margen);
+  lote.caja.max.set(maxX + margen, maxY + altura + margen * .55, maxZ + margen);
+  lote.hasta = fin;
+}
+
+function recortarMalla(malla, frustum, nueva = false) {
+  const s = malla._base;
+  if (!s) return;
+  let cambio = nueva;
+  for (let i = 0; i < s.nLotes; i++) {
+    const lote = s.lotes[i], visible = !frustum || frustum.intersectsBox(lote.caja);
+    if (visible !== lote.visible) { cambio = true; lote.visible = visible; }
+  }
+  if (!cambio) return;
+  const matrices = malla.instanceMatrix, colores = malla.instanceColor, celdas = malla.geometry.attributes.aCelda;
+  let n = 0, inicio = 0;
+  for (let i = 0; i < s.nLotes; i++) {
+    const lote = s.lotes[i];
+    if (!lote.visible) { inicio = lote.hasta; continue; }
+    if (i + 1 < s.nLotes && s.lotes[i + 1].visible) continue;
+    const fin = lote.hasta;
+    matrices.array.set(s.m.subarray(inicio * 16, fin * 16), n * 16);
+    colores.array.set(s.c.subarray(inicio * 3, fin * 3), n * 3);
+    if (celdas) celdas.array.set(s.e.subarray(inicio, fin), n);
+    n += fin - inicio;
+  }
+  malla.count = n; malla.visible = n > 0;
+  subeParte(matrices, n); subeParte(colores, n);
+  if (celdas) subeParte(celdas, n);
+}
+
+function publicarSiembra(malla, n, frustum) {
+  const anterior = malla._base;
+  malla._base = malla._copia; malla._copia = anterior;
+  malla.userData.total = n;
+  recortarMalla(malla, frustum, true);
 }
 
 /** Mata 3D cercana: 5 hojas curvas orgánicas (25 triángulos) */
@@ -190,10 +255,14 @@ function crearGeometriaMatorral() {
     const a = (p / 3) * Math.PI;
     const ca = Math.cos(a) * 0.46, sa = Math.sin(a) * 0.46;
     const b = pos.length / 3;
-    pos.push(-ca, 0, -sa, ca, 0, sa, ca * 1.08, 1, sa * 1.08, -ca * 1.08, 1, -sa * 1.08);
-    for (let k = 0; k < 4; k++) nor.push(0, 1, 0);
-    uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
-    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    // Un pliegue central mantiene el tallo erguido aunque se doble la punta.
+    for (const h of [0, .48, 1]) {
+      const r = 1 + .08 * h;
+      pos.push(-ca * r, h, -sa * r, ca * r, h, sa * r);
+      nor.push(0, 1, 0, 0, 1, 0);
+      uvs.push(0, h, 1, h);
+    }
+    for (const i of [b, b + 2]) idx.push(i, i + 1, i + 3, i, i + 3, i + 2);
   }
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
@@ -232,6 +301,8 @@ export class Vegetacion {
   }
 
   _crearMaterial({ clave, uRango, esMatorral = false, mapa = null }) {
+    const cerca = uRango === this.uRangos.cerca;
+    const lejos = uRango === this.uRangos.lejos;
     const mat = new THREE.MeshLambertMaterial({
       color: 0xffffff,
       map: mapa,
@@ -240,10 +311,7 @@ export class Vegetacion {
     });
 
     mat.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, {
-        uTiempo: U.tiempo,
-        uViento: U.viento,
-        uMojado: U.mojado,
+      Object.assign(s.uniforms, aire, {
         uNoche: U.noche,
         uSoldir: U.soldir,
         uColorSol: U.colorSol,
@@ -258,8 +326,8 @@ export class Vegetacion {
         .replace(
           '#include <common>',
           `#include <common>
-           uniform float uTiempo;
-           uniform vec2 uViento, uRango;
+           ${lejos ? '' : VIENTO}
+           uniform vec2 uRango;
            uniform vec4 uFoco;
            ${esMatorral ? 'attribute float aCelda;' : ''}
            varying float vAlt, vSombraRaiz, vBruma;
@@ -271,7 +339,8 @@ export class Vegetacion {
            ${esMatorral ? `{
              float cx = mod(aCelda, 2.0);
              float cy = floor(aCelda * 0.5);
-             vMapUv = vec2((cx + clamp(uv.x, 0.01, 0.99)) * 0.5, (1.0 - cy - (1.0 - clamp(uv.y, 0.01, 0.99))) * 0.5);
+             // CanvasTexture se invierte en Y al subirla. La fila de arriba ocupa v=.5..1.
+             vMapUv = (vec2(cx, 1.0 - cy) + clamp(uv, 0.01, 0.99)) * 0.5;
            }` : ''}`
         )
         .replace(
@@ -284,27 +353,35 @@ export class Vegetacion {
            float escDist = fadeIn * fadeOut;
            transformed *= escDist;
 
-           float flex = uv.y * uv.y;
-           float vMag = length(uViento) + 0.55;
-           vec2 vDir = normalize(uViento + vec2(0.35, 0.18));
-           float racha = sin(uTiempo * (1.85 + min(vMag, 9.0) * 0.22) + dot(iPos.xz, vDir) * 0.24 + iPos.x * 0.13)
-                       + 0.40 * sin(uTiempo * 3.7 + iPos.x * 1.1 + iPos.z * 0.9);
-           float amp = (${esMatorral ? '0.09' : '0.13'} + min(vMag, 10.0) * 0.017) * flex * escDist;
-           transformed.x += vDir.x * (amp * (0.55 + 0.45 * racha));
-           transformed.z += vDir.y * (amp * (0.55 + 0.45 * racha));
-           transformed.y -= abs(amp * racha) * 0.20 * flex;
-
-           // Aplastamiento / torbellino de aire bajo ruedas, pies o rotor de helicóptero
-           vec2 df = iPos.xz - uFoco.xz;
-           float distF = length(df);
-           float dyF = abs(iPos.y - uFoco.y);
-           if (distF < uFoco.w && dyF < uFoco.w * 1.8 && distF > 0.001) {
-             float emp = (1.0 - distF / uFoco.w) * (1.0 - dyF / (uFoco.w * 1.8));
-             emp = emp * emp;
-             vec2 dirE = df / distF;
-             transformed.xz += dirE * emp * 0.65 * uv.y;
-             transformed.y *= 1.0 - emp * 0.65 * uv.y;
+           ${lejos ? '' : `
+           if (dCam < 220. && uv.y > 0.) {
+             float flex = uv.y * uv.y;
+             vec2 empuje = rafaga(iPos.xz) * ${esMatorral ? '.32' : '.48'};
+             ${cerca ? `
+             float detalle = detalleHojas(dCam);
+             if (detalle > 0.) {
+               // La altura normalizada identifica cada hoja y es igual en sus dos bordes.
+               float hoja = ${esMatorral ? 'aCelda * 2.73' : 'position.y / uv.y * 19.'};
+               float pulso = sin(dot(iPos.xz, vec2(1.1, .9)) + hoja + uTiempo * 6.4);
+               empuje *= 1. + pulso * (.23 + .15 * uPrecipitacion) * detalle;
+             }
+             // Presión radial de pies y ruedas. El rotor añade una componente tangencial.
+             vec2 df = iPos.xz - uFoco.xz;
+             float distF = length(df);
+             float dyF = abs(iPos.y - uFoco.y);
+             if (distF < uFoco.w && dyF < uFoco.w * 1.8) {
+               float emp = (1. - distF / uFoco.w) * (1. - dyF / (uFoco.w * 1.8));
+               vec2 radial = df / max(distF, .02);
+               if (uFoco.w > 4.) {
+                 radial += vec2(-radial.y, radial.x) * (.42 + .17 * sin(8. * uTiempo - 3. * distF));
+               }
+               empuje = mix(empuje, radial * .82, emp * emp);
+               transformed.y *= 1. - emp * emp * .57 * uv.y;
+             }` : 'flex *= 1. - smoothstep(95., 220., dCam);'}
+             transformed.xz += alEjeLocal(empuje * flex * escDist, instanceMatrix);
+             transformed.y *= 1. - flex * (.47 * dot(empuje, empuje) + .055 * uMojado + .05 * uPrecipitacion);
            }
+           `}
 
            vAlt = uv.y;
            vSombraRaiz = mix(0.38, 1.16, smoothstep(0.0, 0.88, uv.y));
@@ -350,6 +427,7 @@ export class Vegetacion {
   _crearInstanced(geo, mat, max, recibeSombra) {
     const im = new THREE.InstancedMesh(geo, mat, max);
     im.count = 0;
+    im.userData.total = 0;
     im.frustumCulled = false;
     im.receiveShadow = recibeSombra;
     im.castShadow = false;
@@ -443,20 +521,25 @@ export class Vegetacion {
   *_poblarAnillo(malla, cfg, cx, cz, poblarMato = false) {
     const S = this.suelo;
     const { rMin, rMax, paso, max, escXZ: multXZ, escY: multY } = cfg;
-    const copia = (m) => m._copia || (m._copia = { m: new Float32Array(m.instanceMatrix.array.length), c: new Float32Array(m.instanceColor.array.length), e: new Float32Array(m.instanceMatrix.count) });
-    const { m: mp, c: cp } = copia(malla);
+    const pasto = prepararSiembra(malla), mato = poblarMato ? prepararSiembra(this.mato) : null;
+    const { m: mp, c: cp } = pasto;
     const cfgM = PRESETS[this.calidad].mato;
-    const { m: mm, c: cm, e: cel } = poblarMato ? copia(this.mato) : {};
+    const { m: mm, c: cm, e: cel } = mato || {};
 
     let np = 0, nm = 0;
     const i0 = Math.floor((cx - rMax) / paso), i1 = Math.ceil((cx + rMax) / paso);
     const j0 = Math.floor((cz - rMax) / paso), j1 = Math.ceil((cz + rMax) / paso);
     const r2Min = rMin * rMin * 0.75, r2Max = rMax * rMax;
     const eN = Math.max(1.5, paso * 0.45);
+    const margen = Math.max(2.5, 1.25 * multXZ + multY);
 
-    for (let j = j0; j <= j1; j++) {
-      yield;
-      for (let i = i0; i <= i1; i++) {
+    const lado = 8;
+    let bloque = 0;
+    for (let z = j0; z <= j1; z += lado) for (let x = i0; x <= i1; x += lado) {
+      if ((bloque++ & 3) === 0) yield;  // ceder cada 256 candidatos, también en zonas sin vegetación
+      const inicioPasto = np, inicioMato = nm;
+      const finX = Math.min(x + lado, i1 + 1), finZ = Math.min(z + lado, j1 + 1);
+      for (let j = z; j < finZ; j++) for (let i = x; i < finX; i++) {
         if (np >= max && (!poblarMato || nm >= cfgM.max)) break;
         const hA = hash2(i * 1.13, j * 1.71);
         const hB = hash2(j * 2.31, i * 0.97);
@@ -469,7 +552,7 @@ export class Vegetacion {
         if (d2 < r2Min || d2 > r2Max) continue;
 
         const capa = S.clase(wx, wz);
-        if (capa < 0 && malla !== this.pastoLejos) continue;   // cerca, sin saber que suelo hay no se planta: saldria pasto en el asfalto
+        if (capa < 0 && (malla !== this.pastoLejos || !this.biomaData)) continue;
         // Si la tesela s_ está cargada (capa >= 0), exigir estrictamente césped (5) o bosque/ladera (6).
         // Más allá del radio de teselas cargadas (capa === -1, 700..1000 m), usar la ortofoto satelital real (bioma_sat.png)!
         if (capa >= 0 && capa !== 5 && capa !== 6) continue;
@@ -555,14 +638,29 @@ export class Vegetacion {
           }
         }
       }
+      agruparCelda(pasto, inicioPasto, np, margen, 1.2 * multY);
+      if (mato) agruparCelda(mato, inicioMato, nm, 2.5, 1.4);
     }
 
-    const pasa = (at, o, n) => { at.array.set(o.subarray(0, n * at.itemSize)); subeParte(at, n); };
-    malla.count = np; pasa(malla.instanceMatrix, mp, np); pasa(malla.instanceColor, cp, np);
-    if (poblarMato) { const m = this.mato; m.count = nm; m.visible = nm > 0; pasa(m.instanceMatrix, mm, nm); pasa(m.instanceColor, cm, nm); pasa(this.aCelda, cel, nm); }
+    publicarSiembra(malla, np, this._frustum);
+    if (poblarMato) publicarSiembra(this.mato, nm, this._frustum);
+  }
+
+  /** Recorta los tres anillos y el matorral antes del dibujo. El pasto solo recibe sombras. */
+  recorta(camara) {
+    camara.updateMatrixWorld();
+    aire.uOjo.value.set(camara.position.x, camara.position.z);
+    const vp = this._vp || (this._vp = new THREE.Matrix4());
+    vp.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse);
+    if (this._vpAnterior?.equals(vp)) return;
+    (this._vpAnterior ||= new THREE.Matrix4()).copy(vp);
+    const frustum = this._frustum || (this._frustum = new THREE.Frustum());
+    frustum.setFromProjectionMatrix(vp, camara.coordinateSystem, camara.reversedDepth);
+    for (const malla of this.grupo.children) recortarMalla(malla, frustum);
   }
 
   actualizar(fx, fy, fz, camPos, radioFoco = 1.6) {
+    actualizarAire(camPos?.x ?? fx, camPos?.z ?? fz);
     this.uFoco.value.set(fx, fy, fz, radioFoco);
     const cx = camPos ? (fx * 0.65 + camPos.x * 0.35) : fx;
     const cz = camPos ? (fz * 0.65 + camPos.z * 0.35) : fz;

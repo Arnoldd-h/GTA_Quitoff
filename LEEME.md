@@ -2,7 +2,7 @@
 
 Recorrido libre en auto, en helicóptero o a pie por Quito a escala real, del Panecillo a La Carolina: unos 7 km de sur a norte y 6 km de este a oeste. Funciona en el navegador y no necesita internet, salvo para las radios en vivo.
 
-Esta versión no tiene misiones; llegarán más adelante. Por ahora se trata de explorar los barrios.
+Puedes explorar libremente o elegir una de las ocho misiones en **Actividades**.
 
 ## Abrir el juego
 
@@ -10,7 +10,55 @@ Haz doble clic en `Jugar.bat`. Necesita [Node.js](https://nodejs.org). Se abre u
 
 También puedes escribir `node jugar.mjs` en esta carpeta. El juego queda en `http://localhost:5190/`. Si ese puerto está ocupado, usa el siguiente libre y lo muestra en la ventana.
 
-Si va a tirones: Esc, Opciones, y baja la calidad gráfica, la distancia de dibujado o el tráfico. *Mostrar cuadros por segundo* te dice si mejora. Las calidades Alta y Ultra añaden brillos, rayos de sol, banderines y sombras más lejanas; piden una gráfica dedicada. La calidad Baja quita, además, el grano y el brillo fino de las superficies. Las texturas de cada nivel de calidad se cargan al volver a abrir el juego. En un portátil con dos tarjetas gráficas, pide a Windows que el navegador use la dedicada (Configuración, Pantalla, Gráficos).
+Si va a tirones: Esc, Opciones, y baja la calidad gráfica, la distancia de dibujado o el tráfico. *Mostrar cuadros por segundo* te dice si mejora. La calidad Media permite ver las texturas y los brillos de los faroles con menor carga gráfica. Alta y Ultra usan texturas 2K para Jorge, Andrés y Manuel, luz volumétrica y reflejos de la escena en calles mojadas. Ultra prolonga las sombras y mejora la precisión de los reflejos. Las dos son más exigentes. La calidad Baja quita, además, el grano y el brillo fino de las superficies. Las texturas de cada nivel de calidad se cargan al volver a abrir el juego. En un portátil con dos tarjetas gráficas, pide a Windows que el navegador use la dedicada (Configuración, Pantalla, Gráficos).
+
+## Ver las casas y los edificios
+
+Elige **Media**, **Alta** o **Ultra** en **Esc → Opciones**. Reabre el juego para cargar las texturas de ese nivel. En la calle Chile, mira de lado los balcones y los soportes de piedra. En La Ronda, acércate a las vitrinas de cerámica. En los edificios modernos, prueba a caminar junto a una ventana iluminada al anochecer para ver cómo cambia la perspectiva.
+
+Las habitaciones visibles desde la calle son decorativas. Puedes entrar en los tres locales de La Ronda marcados en el mapa. Si eliges **Baja**, las fachadas conservan el dibujo de balcones y ventanas y se omiten las piezas adicionales de las azoteas.
+
+## Probar el clima y las luces
+
+En **Esc → Opciones** elige la calidad y vuelve a abrir el juego para cargar las texturas correspondientes. Activa las sombras para que los tejados recorten los haces de luz. Pulsa **C** para alternar entre sol, atardecer, niebla, tormenta, noche y ciclo automático. Durante la tormenta espera unos segundos a que se moje la calle. Al pasar a la noche podrás ver el reflejo de los faroles mientras el piso se seca.
+
+## La Ronda y los vecinos
+
+En el menú **Personaje** puedes elegir a Jorge, Andrés o Manuel. Gira el modelo con el ratón y prueba **Caminar** o **Correr**. La elección se guarda en este navegador. Pulsa **F** con el vehículo detenido para salir y caminar. Estos tres vecinos tienen ropa propia. Para cambiar colores o usar la opción de mochila y bufanda, elige uno de los modelos anteriores.
+
+Busca la calle Morales (La Ronda) en el Centro Histórico. Desde Guayaquil puedes caminar hacia el arco de Venezuela o bajar hasta la avenida Maldonado. Hay dos cuadras modeladas y un cruce con tráfico. Los faroles se encienden al anochecer.
+
+## Entrar a los locales de La Ronda
+
+Abre **Actividades → Interiores** en el inicio o en pausa. **Visitar** te deja en la acera. También puedes llegar caminando. El mapa distingue las puertas con un arco blanco en fondo terracota. Acércate al letrero y pulsa **E**.
+
+Dentro, camina con **W A S D**, mira con el ratón y usa **E** cuando aparezca la indicación. El mando usa el botón **X**. Para volver a la calle, da la vuelta y pulsa **E** junto a la entrada o usa **Esc** desde cualquier punto de la sala.
+
+| Lugar | Qué puedes hacer |
+|---|---|
+| Café del Zaguán | Acércate a la barra y pide un café pasado por $4. Recuperas hasta 25 puntos de salud. |
+| Taller de Barro | Moldea la vasija en el torno, aplica el esmalte y pulsa otra vez para cambiar de color. |
+| Galería del Arco | Acércate al cordón del fondo y alterna entre tres paisajes andinos. |
+
+Los locales son interpretaciones originales. Cada visita pausa la simulación exterior. La partida conserva el saldo y la posición en la calle. El esmalte y la obra elegida duran la sesión. El café es independiente del pasaporte de ocho sellos. Durante un encargo con reloj o una persecución, primero termina el encargo o despista a la policía. El viaje directo está disponible fuera de las misiones.
+
+## Empezar una actividad
+
+Abre **Actividades** desde el inicio o con **Esc** durante la partida. **Empezar** te lleva a la salida. Busca el indicador amarillo, sigue la ruta y pulsa **E** cuando aparezca la acción. Con **F** subes al vehículo o bajas de él. El panel también permite continuar o cancelar una actividad.
+
+- **Una noche en La Ronda** comienza a pie junto a La Canela. Habla con Luz, recoge el chocolate en Cacao de Oro, en Santo Domingo, y vuelve por Guayaquil. Cruza hacia el arco y entrégalo en El Horno. Recibes $120 y desbloqueas dos trabajos. Puedes caminar o conducir entre paradas. Los mostradores se atienden a pie.
+- **Turno de taxi** incluye el taxi. Detente en el punto amarillo y pulsa **E** para recoger o dejar a cada pasajero. Hay tres carreras con tiempo independiente. Cada una paga $45 al llegar. Si se acaba el tiempo conservas lo cobrado.
+- **Reparto en moto** incluye la moto. Recoge dos paquetes en El Ejido y entrégalos en La Mariscal y La Carolina antes del cierre. El turno paga $180.
+- **Corredor patrimonial** recorre Santo Domingo, Plaza Grande, La Compañía y San Francisco. Visita los mostradores que indique la guía. No hace falta comprar. Completarlo paga $300.
+- También puedes subir una encomienda al Panecillo, correr una contrarreloj en La Carolina, cruzar del Centro al norte o escapar de una persecución en la Occidental.
+
+## Pasaporte y dinero
+
+En **Actividades → Pasaporte** elige **Ir al local** cuando no tengas una misión en curso. Hay dos puestos en La Ronda y seis quioscos abiertos en Santo Domingo, Plaza Grande, San Francisco, El Ejido, La Mariscal y La Carolina. Acércate al mostrador para ver el precio y pulsa **E** para comprar. Las compras recuperan hasta 25 puntos de salud. La primera compra en cada lugar suma un sello y los ocho juntos dan $150 una sola vez.
+
+Una partida nueva empieza con $120. El taller cobra $60, el hospital hasta $80 y un arresto puede descontar una multa. Los trabajos incluyen sus vehículos, que quedan en **Garaje**. Si te quedas sin dinero puedes volver a realizar las misiones.
+
+Al completar un objetivo o hacer una compra se guardan el saldo, el paso actual, el tiempo restante y los sellos. También se guardan al pausar. **Partidas** permite conservar tres ranuras y exportar una copia. Las partidas anteriores conservan su dinero y empiezan con el pasaporte vacío.
 
 ## Controles
 
@@ -27,7 +75,7 @@ Si va a tirones: Esc, Opciones, y baja la calidad gráfica, la distancia de dibu
 | Agacharse | Z | B |
 | Mirar sobre el hombro, a pie | Botón derecho | LT |
 | Cambiar de hombro, a pie | Q | |
-| Conversar, sentarse, comprar, acariciar o tomar el trole | E | X, a pie |
+| Entrar o salir, interactuar, entregar, comprar, reparar o tomar el trole | E | X |
 | Modo foto | P | |
 | Cambiar de cámara | V | Vista (Back) |
 | Cambiar el clima | C | |
@@ -53,7 +101,7 @@ A pie, el ratón gira la cámara y el personaje camina hacia donde miras. Al emp
 - **Tomar el trolebús**: sube a pie a un andén y pulsa E cuando se detenga una unidad. Recorre la línea de La Y a Recoleta y para en todas las estaciones. Con V cambias de vista y con E pides bajar en la próxima parada. Si esperas en el andén, el juego dice cuánto falta para el siguiente.
 - **Modo foto** (P): el juego se detiene y la cámara queda libre. Eliges hora, clima, zoom, inclinación y filtro. Las fotos van al *Álbum*, que guarda hasta 60; de ahí se descargan o se borran. Al fotografiar uno de los 18 lugares destacados, sin nada que lo tape, se desbloquea su ficha.
 - **Paseos**: cuatro rutas sin límite de tiempo por el Centro, los miradores, los parques y el norte. En cada parada sale una ficha del lugar. Si pones otro destino en el mapa, el paseo espera y retoma su guía cuando lo quitas.
-- **Personaje**: diez para elegir, seis de ellos con ropa de color a tu gusto. *Cuerpo 3D articulado* lo cambia, al caminar, por uno con mochila y una bufanda que mueve el viento.
+- **Personaje**: trece para elegir, seis de ellos con ropa de color a tu gusto. *Cuerpo 3D articulado* lo cambia, al caminar, por uno con mochila y una bufanda que mueve el viento.
 - **Garaje**: cada tipo de vehículo que manejas queda guardado. Puedes sacarlo cuando quieras y pintarlo, salvo taxis, buses y patrulleros.
 - **Partidas**: tres ranuras en el navegador y una copia en archivo para llevar el progreso a otro equipo. Las fotos y las opciones no se incluyen.
 - **Bancas**: acércate a una y pulsa E para sentarte. Muévete o pulsa E para levantarte. De día, y si no llueve, también las usa la gente.
@@ -77,13 +125,15 @@ El avance se guarda en el navegador al pausar, al cambiar de ventana y al cerrar
 - Unos 77.000 edificios, dos tercios con su contorno real tomado de Microsoft porque OpenStreetMap no los tenía.
 - 18 lugares modelados uno por uno, como la Basílica, la Virgen del Panecillo, la Plaza Grande o el estadio Atahualpa.
 - Tráfico, buses, trolebuses, autos estacionados y peatones. Se puede conducir todo lo que circula.
+- Los conductores reducen la velocidad al girar, guardan más distancia con lluvia y frenan ante peatones que se disponen a cruzar. Los vehículos pesados necesitan más espacio. En los semáforos, los conductores calculan si pueden detenerse a tiempo cuando se enciende el ámbar.
+- Las ráfagas mueven copas, arbustos y pasto. Prueba el cambio de tiempo con **C** en La Carolina o El Ejido. La lluvia modifica el movimiento y las sombras de las copas acompañan a las ramas.
 - 27 andenes del trolebús, en 18 paradas de La Y a Recoleta, con su nombre y con luz por la noche. Los trolebuses paran en 26 de ellos y se puede subir como pasajero.
 - Pasto y matorral en 3D hasta 1 km, y el cañón del Machángara con sus peñas. La vegetación sale de una imagen de satélite.
 - El Cotopaxi en el horizonte, al sur, en los días claros.
 - Árboles que caen si los golpeas con fuerza suficiente: cuanto más pesado y rápido el vehículo, menos te frena.
 - Día y noche y diez emisoras reales de Ecuador, en vivo por internet. Sin conexión, o si una no responde, suena música que genera el juego. La hora se cambia en Opciones.
 - Clima con la pauta histórica de Quito: mañanas claras, aguaceros por la tarde, meses secos de junio a agosto, rachas de días lluviosos o secos y temporadas mejores o peores que lo normal. Hay llovizna, tormentas con truenos, algo de granizo y niebla al amanecer. El tablero muestra el tiempo y la temperatura, y a las 6:00 sale el pronóstico del día. En Opciones se puede fijar un clima o elegir otro mes.
-- Talleres (círculo verde): entra con el auto y detente. La reparación es gratis.
+- En los talleres del círculo verde, detente con un vehículo dañado y pulsa **E** para repararlo por $60.
 - Policía: puede perseguirte si atropellas a alguien, chocas fuerte varias veces o te llevas un vehículo con conductor.
 
 ## Qué es real y qué es aproximado
@@ -151,6 +201,7 @@ python pipeline/4d_rasantes.py
 python pipeline/1b_banquear_vias.py
 python pipeline/1c_actualizar_y.py
 python pipeline/4d_rasantes.py
+python pipeline/4e_ronda.py
 python pipeline/5_marcas.py
 python pipeline/5b_canchas.py
 python pipeline/6_suelo.py 0 1
@@ -213,11 +264,14 @@ El juego usa texturas comprimidas para la tarjeta gráfica (`public/assets/tex/`
 
 - Con números solo se rehacen esas capas; sin números, todas.
 - Después de exportar un lugar desde Blender hay que pasar `python pipeline/11_hitos.py g`.
+- El aspecto de película (color, bruma dorada, resplandor y desenfoque de velocidad) está en `src/mundo/cine.js` y `src/mundo/bordes.js`; los colores de cada hora, en la tabla `K` de `src/mundo/cielo.js`; las posturas de la gente, en `src/mundo/figura.js`.
 - El brillo, la suciedad y los reflejos de autos, mobiliario y lugares se calculan en `src/mundo/acabado.js`; el desgaste de calles y paredes, en `src/mundo/ciudad.js`.
 - Al terminar, `npm run build`.
 - Si la tarjeta gráfica no admite las texturas comprimidas, el juego usa las de reserva (`public/assets/fachadas/`, `suelo/` y `hitos/`), que ocupan más memoria.
 
 ## Licencias
+
+- Jorge, Andrés y Manuel se generaron con MPFB y recursos básicos de MakeHuman (CC0). Las referencias privadas de Renderpeople quedan fuera del juego y del repositorio.
 
 - Calles, edificios y barrios: © colaboradores de OpenStreetMap, licencia ODbL.
 - Edificios añadidos: Microsoft Global ML Building Footprints, licencia ODbL.

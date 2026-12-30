@@ -1,5 +1,6 @@
 // Conversaciones cortas: con el jugador, segun el momento, y entre la gente que se cruza. En los dialogos, lo que empieza por > lo dice el jugador.
-const QUIEN = ['Oficinista', 'Estudiante', 'Mochilero', 'Vecina', 'Vendedor', 'Vecino', 'Guardia', 'Deportista', 'Vecino', 'Vecina'], TOPE = 4.6, azar = (l) => l[Math.floor(Math.random() * l.length)];
+import { VECINOS } from '../mundo/vecinos.js';
+const QUIEN = ['Oficinista', 'Estudiante', 'Mochilero', 'Vecina', 'Vendedor', 'Vecino', 'Guardia', 'Deportista', 'Vecino', 'Vecina', ...VECINOS], TOPE = 4.6, azar = (l) => l[Math.floor(Math.random() * l.length)];
 const HORAS = ['las doce', 'la una', 'las dos', 'las tres', 'las cuatro', 'las cinco', 'las seis', 'las siete', 'las ocho', 'las nueve', 'las diez', 'las once'];
 /** si(c) decide si el tema viene al caso y puede dejar datos en c para las frases; w = cuanto pesa al elegir; fin(c) corre si se llega al final. */
 export const TEMAS = [
